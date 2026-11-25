@@ -1,0 +1,203 @@
+/* ============================================================
+   THEMES: 非摸鱼纯净主题（明 / 暗）
+   纯色背景 + 文本居中 + 明暗切换按钮
+   ============================================================ */
+body.theme-clean {
+  font-family: var(--font-sans);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+body.theme-light {
+  background: #f8f8f6;
+  color: #1f2328;
+  --clean-bg: #f8f8f6;
+  --clean-surface: #efefe9;
+  --clean-border: #e3e3dc;
+  --clean-text: #1f2328;
+  --clean-muted: #6e7781;
+  --clean-accent: #0969da;
+  --clean-hover: rgba(0, 0, 0, 0.06);
+}
+
+body.theme-dark {
+  background: #161618;
+  color: #e4e4e7;
+  --clean-bg: #161618;
+  --clean-surface: #1f1f23;
+  --clean-border: #2a2a30;
+  --clean-text: #e4e4e7;
+  --clean-muted: #8b8b96;
+  --clean-accent: #60a5fa;
+  --clean-hover: rgba(255, 255, 255, 0.08);
+}
+
+/* Hide split pane in clean themes */
+body.theme-clean .split-pane {
+  display: none !important;
+}
+
+/* Clean Sidebar (drawer-style or toggleable overlay for file list) */
+body.theme-clean .sidebar {
+  width: 240px;
+  background: var(--clean-surface);
+  border-right: 1px solid var(--clean-border);
+  padding: 14px 10px;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 500;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+body.theme-clean .sidebar.open {
+  transform: translateX(0);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+}
+body.theme-clean .sidebar-overlay.open {
+  display: block;
+}
+
+.clean-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--clean-text);
+  border-bottom: 1px solid var(--clean-border);
+  margin-bottom: 10px;
+}
+
+.clean-file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  color: var(--clean-muted);
+  cursor: pointer;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clean-file-item:hover {
+  background: var(--clean-hover);
+  color: var(--clean-text);
+}
+.clean-file-item.active {
+  background: var(--clean-hover);
+  color: var(--clean-text);
+  font-weight: 600;
+}
+
+/* Minimal Centered Topbar */
+.clean-header {
+  height: 52px;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  user-select: none;
+}
+.clean-header-left,
+.clean-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clean-btn {
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--clean-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s, color 0.15s;
+}
+.clean-btn:hover {
+  background: var(--clean-hover);
+  color: var(--clean-text);
+}
+.clean-btn.dirty {
+  color: #d97706;
+  font-weight: 500;
+}
+.clean-btn.error {
+  color: #dc2626;
+  font-weight: 500;
+}
+
+.clean-filename {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--clean-text);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Centered Pure Writing Area */
+body.theme-clean .editor-wrap {
+  justify-content: center;
+  background: var(--clean-bg);
+}
+body.theme-clean #editorShell {
+  width: 100%;
+  max-width: 740px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 24px 0;
+}
+body.theme-clean #editorRow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+body.theme-clean #editor {
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: 1.9;
+  color: var(--clean-text);
+  caret-color: var(--clean-accent);
+  padding: 16px 0 80px;
+}
+body.theme-clean #editor::placeholder {
+  color: var(--clean-muted);
+  opacity: 0.55;
+}
+
+/* Subtle Centered Footer */
+.clean-footer {
+  height: 34px;
+  width: 100%;
+  max-width: 740px;
+  margin: 0 auto;
+  padding: 0 24px env(safe-area-inset-bottom, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--clean-muted);
+  opacity: 0.75;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+@media (max-width: 768px) {
+  .clean-header { padding: 0 12px; }
+  body.theme-clean #editorShell { padding: 4px 18px 0; }
+  body.theme-clean #editor { font-size: 16px; line-height: 1.85; }
+  .clean-footer { padding: 0 18px env(safe-area-inset-bottom, 0px); }
+}

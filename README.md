@@ -1,20 +1,31 @@
 # Stealth Writer
 
-极简跨端私人写作平台（macOS / Windows / Android / iOS），纯静态单文件 `index.html` + GitHub Contents API 直连同步。
+极简跨端私人写作平台（macOS / Windows / Android / iOS），纯静态 ES Modules + GitHub Contents API 直连同步，零构建直接托管于 GitHub Pages。
 
-## 特性
+## 目录结构
 
-- **零后端、单文件**：托管于 GitHub Pages，文章存放在私有 GitHub 仓库（默认 `alphabet-he/stealth-writer-notes`）。
-- **自动拉取 / 快捷键推送**：打开或刷新页面自动从 GitHub 拉取最新文本；按 `Cmd+S` / `Ctrl+S`（或手机端点击状态栏/底部按钮）推送更新。
-- **双摸鱼皮肤**：
-  - **摸鱼-VSCode**：暗色编辑器 + 行号 + 左侧文件树 + 底部蓝色状态栏（同步状态伪装为 `main` / `main*`）。
-  - **摸鱼-AI Agent**：类 AI 对话窗口，正文输入区伪装为 AI 回复输出区。
-  - 按 `Cmd+Shift+M` / `Ctrl+Shift+M` 一键切换。
-- **移动端一键配置**：在设置弹窗中点击「复制手机配置链接」，发给手机浏览器打开一次即可自动写入 `localStorage`。
+- `index.html` — 页面骨架
+- `styles/base.css` — 通用布局、弹窗与移动端抽屉适配
+- `styles/vscode.css` — 摸鱼-VSCode 皮肤与代码分屏高亮样式
+- `styles/ai.css` — 摸鱼-AI Agent 皮肤与对话分屏样式
+- `styles/clean.css` — 纯净明/暗写作主题（纯色背景、居中排版）
+- `js/github.js` — UTF-8 Base64 编解码与 GitHub Contents API
+- `js/decoys.js` — VSCode 40+ 文件树、3 份可分屏高亮代码文件、2 组 AI 对话展示
+- `js/app.js` — 应用状态、主题切换、分屏与同步逻辑
 
-## 首次使用
+## 四套主题
 
-1. 前往 GitHub -> Settings -> Developer settings -> Personal access tokens -> **Fine-grained tokens**，新建一个 Token：
-   - **Repository access**：仅选择 `stealth-writer-notes`
-   - **Permissions -> Repository permissions -> Contents**：`Read and write`
-2. 打开 GitHub Pages 网址，在弹出的设置框里粘贴 Token，点击「保存并拉取」即可。
+| 主题 | 说明 | 默认设备 |
+| --- | --- | --- |
+| **摸鱼-VSCode** | 40+ 嵌套目录文件树 + 右侧 Split Window（可打开 `token_refresh.ts` / `pool.go` / `k8s-deployment.yaml` 语法高亮代码） | 电脑端首次默认 |
+| **摸鱼-AI Agent** | AI 对话界面 + 右侧 Split Window（可打开 2 组完整技术排查对话） | 快捷键或设置切换 |
+| **纯净-暗黑** | 纯色暗背景、居中排版，顶部带明/暗一键切换按钮 | 手机端首次默认 |
+| **纯净-明亮** | 纯色浅背景、居中排版，顶部带明/暗一键切换按钮 | 顶部按钮切换 |
+
+> 摸鱼模式下界面不展示主题切换按钮，可通过快捷键或在左下角 `⚙` 设置弹窗中切换。
+
+## 快捷键
+
+- `Cmd/Ctrl + S`：推送当前文稿到 GitHub
+- `Cmd/Ctrl + Shift + M`：循环切换 4 套主题
+- `Cmd/Ctrl + Shift + 1 / 2 / 3 / 4`：直达 VSCode / AI Agent / 纯净明 / 纯净暗
