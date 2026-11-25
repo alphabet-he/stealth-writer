@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#1e1e1e" />
+  <title>workspace — Visual Studio Code</title>
+  <style>
+    :root {
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       SHARED UTILITIES
+       ============================================================ */
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: 40px;
+      right: 20px;
+      background: #252526;
+      color: #e5e5e5;
+      border: 1px solid #454545;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      z-index: 900;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       MODAL (Settings / New File)
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: #252526;
+      color: #d4d4d4;
+      border: 1px solid #3c3c3c;
+      border-radius: 8px;
+      padding: 20px;
+      font-family: var(--font-sans);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    }
+    .modal h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+    .modal p.hint {
+      font-size: 12px;
+      color: #9a9a9a;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: #b5b5b5;
+      margin-bottom: 5px;
+    }
+    .field input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 5px;
+      border: 1px solid #3c3c3c;
+      background: #1e1e1e;
+      color: #ffffff;
+      font-size: 14px;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+    .field input:focus {
+      border-color: #007acc;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 7px 13px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: var(--font-sans);
+      transition: background 0.15s;
+    }
+    .btn-primary {
+      background: #0e639c;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1177bb; }
+    .btn-secondary {
+      background: #333333;
+      color: #d4d4d4;
+    }
+    .btn-secondary:hover { background: #444444; }
+    .btn-danger {
+      background: transparent;
+      color: #f48771;
+      margin-right: auto;
+    }
+    .btn-danger:hover { background: rgba(244, 135, 113, 0.12); }
+
+    /* ============================================================
+       LAYOUT SHELL
+       ============================================================ */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* ============================================================
+       THEME 1: VSCODE (Dark+)
+       ============================================================ */
+    body.theme-vscode {
+      background: #1e1e1e;
+      color: #cccccc;
+      font-family: var(--font-sans);
+    }
+
+    /* Hide AI-only elements in VSCode theme */
+    body.theme-vscode .ai-only { display: none !important; }
+    body.theme-ai .vscode-only { display: none !important; }
+
+    /* VSCode Titlebar */
+    .vsc-titlebar {
+      height: 30px;
+      background: #323233;
+      border-bottom: 1px solid #252526;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 12px;
+      color: #cccccc;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .vsc-traffic {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .vsc-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+    .vsc-dot.red { background: #ff5f56; }
+    .vsc-dot.yellow { background: #ffbd2e; }
+    .vsc-dot.green { background: #27c93f; }
+
+    .vsc-title-center {
+      background: #3c3c3c;
+      border: 1px solid #4a4a4a;
+      border-radius: 5px;
+      padding: 2px 36px;
+      color: #cccccc;
+      font-size: 12px;
+      max-width: 55vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .vsc-title-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Main Workspace Area */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* VSCode Activity Bar */
+    .vsc-activitybar {
+      width: 48px;
+      background: #333333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .act-btn {
+      width: 48px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #858585;
+      position: relative;
+    }
+    .act-btn:hover { color: #ffffff; }
+    .act-btn.active {
+      color: #ffffff;
+    }
+    .act-btn.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 2px;
+      background: #ffffff;
+    }
+    .act-badge {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #007acc;
+      display: none;
+    }
+    .act-badge.visible { display: block; }
+    .act-spacer { flex: 1; }
+
+    /* Sidebar (shared container, styled per theme) */
+    .sidebar {
+      width: 230px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      user-select: none;
+    }
+
+    body.theme-vscode .sidebar {
+      background: #252526;
+      border-right: 1px solid #1e1e1e;
+    }
+
+    .vsc-side-header {
+      height: 34px;
+      padding: 0 12px 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #bbbbbb;
+      text-transform: uppercase;
+    }
+    .vsc-side-section {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #cccccc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #2b2b2c;
+    }
+    .vsc-icon-btn {
+      padding: 2px 5px;
+      border-radius: 3px;
+      color: #cccccc;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .vsc-icon-btn:hover { background: #3c3c3c; color: #fff; }
+
+    .file-list {
+      padding: 4px 0;
+      flex: 1;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px 5px 20px;
+      font-size: 13px;
+      color: #cccccc;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-item:hover { background: #2a2d2e; }
+    .file-item.active {
+      background: #37373d;
+      color: #ffffff;
+    }
+    .file-item.decoy {
+      color: #858585;
+      cursor: default;
+    }
+    .file-item.decoy:hover { background: transparent; }
+    .file-badge {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      width: 18px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .badge-md { color: #519aba; }
+    .badge-ts { color: #3178c6; }
+    .badge-dir { color: #c5c5c5; }
+    .badge-json { color: #cbcb41; }
+
+    /* Editor Column */
+    .main-pane {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* VSCode Tabs + Breadcrumb */
+    .vsc-tabs {
+      height: 35px;
+      background: #252526;
+      display: flex;
+      align-items: stretch;
+      overflow-x: auto;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .vsc-tab {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 14px;
+      font-size: 13px;
+      background: #2d2d2d;
+      color: #969696;
+      border-right: 1px solid #252526;
+      white-space: nowrap;
+    }
+    .vsc-tab.active {
+      background: #1e1e1e;
+      color: #ffffff;
+      border-top: 1px solid #007acc;
+    }
+    .vsc-tab-dirty {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: none;
+    }
+    .vsc-tab-dirty.visible { display: inline-block; }
+
+    .vsc-breadcrumb {
+      height: 22px;
+      background: #1e1e1e;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #8b8b8b;
+      border-bottom: 1px solid #2a2a2a;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    /* Editor Container */
+    .editor-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body.theme-vscode .editor-wrap {
+      background: #1e1e1e;
+    }
+
+    /* Line numbers gutter (VSCode only) */
+    .gutter {
+      width: 52px;
+      padding: 14px 10px 40px 0;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.65;
+      color: #6e7681;
+      background: #1e1e1e;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+      white-space: pre;
+    }
+
+    #editor {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      tab-size: 2;
+    }
+
+    body.theme-vscode #editor {
+      padding: 14px 20px 60px 10px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.65;
+      color: #d4d4d4;
+      caret-color: #aeafad;
+    }
+    body.theme-vscode #editor::placeholder { color: #555555; }
+
+    /* VSCode Status Bar */
+    .vsc-statusbar {
+      height: 24px;
+      background: #007acc;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      font-size: 12px;
+      flex-shrink: 0;
+      user-select: none;
+      transition: background 0.2s;
+    }
+    .vsc-statusbar.dirty { background: #1f6b99; }
+    .vsc-statusbar.error { background: #a1260d; }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-item {
+      padding: 0 6px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 2px;
+    }
+    .status-item.clickable:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* ============================================================
+       THEME 2: AI AGENT (Claude / ChatGPT / Antigravity style)
+       ============================================================ */
+    body.theme-ai {
+      background: #212121;
+      color: #ececec;
+      font-family: var(--font-sans);
+    }
+
+    body.theme-ai .sidebar {
+      background: #171717;
+      width: 250px;
+      border-right: 1px solid #2b2b2b;
+      padding: 10px;
+    }
+
+    .ai-side-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 12px;
+    }
+    .ai-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #f3f3f3;
+    }
+    .ai-brand-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fff;
+    }
+
+    .ai-new-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #303030;
+      background: #202020;
+      color: #ececec;
+      font-size: 13px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .ai-new-btn:hover { background: #2a2a2a; }
+
+    .ai-side-label {
+      font-size: 11px;
+      color: #7d7d7d;
+      padding: 6px 8px 4px;
+      font-weight: 500;
+    }
+
+    body.theme-ai .file-list {
+      padding: 0;
+    }
+    body.theme-ai .file-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #d1d1d1;
+      margin-bottom: 2px;
+    }
+    body.theme-ai .file-item:hover { background: #262626; }
+    body.theme-ai .file-item.active {
+      background: #2f2f2f;
+      color: #ffffff;
+    }
+    body.theme-ai .file-item.decoy { color: #757575; }
+
+    .ai-side-footer {
+      border-top: 1px solid #2a2a2a;
+      padding-top: 10px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ai-foot-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #b8b8b8;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ai-foot-btn:hover { background: #262626; color: #fff; }
+
+    /* AI Top Header */
+    .ai-header {
+      height: 50px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #2c2c2c;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .ai-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ai-model-pill {
+      font-size: 14px;
+      font-weight: 600;
+      color: #ececec;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-model-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: #9ca3af;
+      background: #2c2c2c;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+    .ai-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ai-pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #2c2c2c;
+      color: #dcdcdc;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ai-pill-btn:hover { background: #383838; color: #fff; }
+    .ai-pill-btn.dirty {
+      background: #3a311e;
+      color: #fbbf24;
+      border: 1px solid #594722;
+    }
+    .ai-pill-btn.error {
+      background: #442222;
+      color: #fca5a5;
+    }
+
+    /* AI Chat Canvas */
+    body.theme-ai .editor-wrap {
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      padding: 0 16px;
+    }
+
+    .ai-stream-container {
+      width: 100%;
+      max-width: 780px;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding-top: 16px;
+    }
+
+    .ai-user-msg {
+      align-self: flex-end;
+      background: #2f2f2f;
+      color: #ececec;
+      padding: 10px 15px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 82%;
+      margin-bottom: 14px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .ai-thinking {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #9a9a9a;
+      margin-bottom: 10px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .ai-editor-row {
+      display: flex;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .ai-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      user-select: none;
+    }
+
+    body.theme-ai #editor {
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.8;
+      color: #ececec;
+      caret-color: #60a5fa;
+      padding: 0 4px 24px 0;
+    }
+    body.theme-ai #editor::placeholder { color: #666666; }
+
+    /* AI Fake Prompt Bar */
+    .ai-composer-wrap {
+      width: 100%;
+      max-width: 780px;
+      padding: 10px 0 14px;
+      flex-shrink: 0;
+    }
+    .ai-composer {
+      background: #2f2f2f;
+      border: 1px solid #3f3f3f;
+      border-radius: 14px;
+      padding: 8px 10px 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ai-fake-input {
+      color: #8e8e8e;
+      font-size: 13px;
+      user-select: none;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ai-composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ai-char-count {
+      font-size: 11px;
+      color: #8e8e8e;
+      font-family: var(--font-mono);
+    }
+    .ai-send-btn {
+      background: #ececec;
+      color: #171717;
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ai-send-btn:hover { background: #ffffff; }
+
+    /* ============================================================
+       MOBILE / SMALL SCREEN ADAPTATION (iOS & Android)
+       ============================================================ */
+    .mobile-menu-btn {
+      display: none;
+      padding: 4px 8px;
+      font-size: 16px;
+      border-radius: 4px;
+    }
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 400;
+    }
+
+    @media (max-width: 768px) {
+      .vsc-activitybar,
+      .vsc-traffic,
+      .vsc-breadcrumb,
+      .gutter,
+      .ai-user-msg,
+      .ai-thinking,
+      .ai-avatar,
+      .ai-model-tag,
+      .hide-mobile {
+        display: none !important;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 500;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-overlay.open {
+        display: block;
+      }
+
+      .vsc-titlebar {
+        height: 40px;
+        padding: 0 10px;
+      }
+      .vsc-title-center {
+        padding: 3px 12px;
+        font-size: 12px;
+      }
+
+      /* Prevent iOS Safari zoom on textarea focus (>=16px) */
+      body.theme-vscode #editor,
+      body.theme-ai #editor {
+        font-size: 16px;
+        padding: 14px 14px 40px;
+      }
+
+      .vsc-statusbar {
+        height: 36px;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .status-item {
+        height: 36px;
+      }
+
+      .ai-composer-wrap {
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+  </style>
+</head>
+<body class="theme-vscode">
+  <div id="app">
+    <!-- ==================== VSCODE TITLEBAR ==================== -->
+    <header class="vsc-titlebar vscode-only">
+      <div class="vsc-traffic">
+        <span class="vsc-dot red"></span>
+        <span class="vsc-dot yellow"></span>
+        <span class="vsc-dot green"></span>
+      </div>
+      <button class="mobile-menu-btn" id="vscMenuBtn" title="文件列表">☰</button>
+      <div class="vsc-title-center" id="vscTitleText">stealth-writer-notes — draft.md</div>
+      <div class="vsc-title-right">
+        <button class="vsc-icon-btn" id="vscPullBtn" title="从 GitHub 拉取最新 (Cmd+Shift+R)">↻</button>
+        <button class="vsc-icon-btn" id="vscPushTopBtn" title="推送到 GitHub (Cmd+S)">↑</button>
+      </div>
+    </header>
+
+    <!-- ==================== WORKSPACE ==================== -->
+    <div class="workspace">
+      <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+      <!-- VSCODE ACTIVITY BAR -->
+      <aside class="vsc-activitybar vscode-only">
+        <button class="act-btn active" title="资源管理器">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </button>
+        <button class="act-btn" id="actPullBtn" title="从 GitHub 拉取最新">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+        <button class="act-btn" id="actPushBtn" title="推送到 GitHub (Cmd+S)">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>
+          </svg>
+          <span class="act-badge" id="actDirtyBadge"></span>
+        </button>
+        <div class="act-spacer"></div>
+        <button class="act-btn" id="actThemeBtn" title="切换摸鱼-AI Agent 皮肤 (Cmd+Shift+M)">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+        <button class="act-btn" id="actSettingsBtn" title="GitHub 同步设置">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </aside>
+
+      <!-- SHARED SIDEBAR -->
+      <aside class="sidebar" id="sidebar">
+        <!-- VSCode Sidebar Header -->
+        <div class="vsc-side-header vscode-only">
+          <span>EXPLORER</span>
+          <button class="vsc-icon-btn" id="vscNewFileBtn" title="新建文档">＋</button>
+        </div>
+        <div class="vsc-side-section vscode-only">
+          <span>▾ WORKSPACE-NOTES</span>
+          <button class="vsc-icon-btn" id="vscSettingsSideBtn" title="设置">⚙</button>
+        </div>
+
+        <!-- AI Sidebar Header -->
+        <div class="ai-side-top ai-only">
+          <div class="ai-brand">
+            <span class="ai-brand-dot">A</span>
+            <span>Agent Workspace</span>
+          </div>
+        </div>
+        <button class="ai-new-btn ai-only" id="aiNewFileBtn">
+          <span>＋</span>
+          <span>New thread (新建文档)</span>
+        </button>
+        <div class="ai-side-label ai-only">Today</div>
+
+        <!-- Dynamic Real File List + Decoy Entries -->
+        <div class="file-list" id="fileList"></div>
+
+        <!-- AI Sidebar Footer -->
+        <div class="ai-side-footer ai-only">
+          <button class="ai-foot-btn" id="aiThemeBtn">
+            <span>切换 摸鱼-VSCode</span>
+            <span>⌘⇧M</span>
+          </button>
+          <button class="ai-foot-btn" id="aiSettingsBtn">
+            <span>GitHub 同步设置</span>
+            <span>⚙</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- MAIN EDITOR PANE -->
+      <main class="main-pane">
+        <!-- VSCode Tabs & Breadcrumb -->
+        <div class="vsc-tabs vscode-only">
+          <div class="vsc-tab active">
+            <span class="file-badge badge-md">M↓</span>
+            <span id="vscTabName">draft.md</span>
+            <span class="vsc-tab-dirty" id="vscTabDirty"></span>
+          </div>
+          <div class="vsc-tab hide-mobile">
+            <span class="file-badge badge-ts">TS</span>
+            <span>auth_middleware.ts</span>
+          </div>
+          <div class="vsc-tab hide-mobile">
+            <span class="file-badge badge-json">{}</span>
+            <span>tsconfig.json</span>
+          </div>
+        </div>
+        <div class="vsc-breadcrumb vscode-only">
+          <span id="vscBreadRepo">stealth-writer-notes</span>
+          <span>›</span>
+          <span id="vscBreadFile">draft.md</span>
+        </div>
+
+        <!-- AI Agent Top Bar -->
+        <header class="ai-header ai-only">
+          <div class="ai-header-left">
+            <button class="mobile-menu-btn" id="aiMenuBtn" title="对话列表">☰</button>
+            <div class="ai-model-pill">
+              <span>Coding Agent 4</span>
+              <span class="ai-model-tag" id="aiHeaderFile">draft.md</span>
+            </div>
+          </div>
+          <div class="ai-header-right">
+            <button class="ai-pill-btn" id="aiPullBtn" title="拉取最新">↻ 拉取</button>
+            <button class="ai-pill-btn" id="aiStatusBtn" title="点击推送到 GitHub (Cmd+S)">✓ Synced</button>
+            <button class="ai-pill-btn hide-mobile" id="aiThemeTopBtn" title="切换 VSCode (Cmd+Shift+M)">VSCode</button>
+          </div>
+        </header>
+
+        <!-- EDITOR AREA (Works for BOTH Themes!) -->
+        <div class="editor-wrap">
+          <!-- VSCode Gutter -->
+          <div class="gutter vscode-only" id="gutter">1</div>
+
+          <!-- AI Stream Wrapper (unwrapped visually in VSCode via CSS? Simpler: keep textarea directly inside conditional container? No, single textarea!) -->
+          <div class="ai-stream-container" id="editorShell">
+            <div class="ai-user-msg ai-only">帮我把下面这部分文稿按清晰的结构继续整理和扩写，直接输出正文即可。</div>
+            <div class="ai-thinking ai-only">▾ Thought for 1.4s · Loaded context from workspace</div>
+            <div class="ai-editor-row" id="editorRow">
+              <div class="ai-avatar ai-only">A</div>
+              <textarea
+                id="editor"
+                spellcheck="false"
+                placeholder="在这里开始写作...&#10;&#10;快捷键：&#10;• Cmd/Ctrl + S : 推送到 GitHub&#10;• Cmd/Ctrl + Shift + M : 切换 摸鱼-VSCode / 摸鱼-AI Agent 皮肤&#10;• 打开或刷新页面自动从 GitHub 拉取最新内容"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- AI Bottom Fake Composer -->
+          <div class="ai-composer-wrap ai-only">
+            <div class="ai-composer">
+              <div class="ai-fake-input">Ask follow-up or press ⌘S to commit revision...</div>
+              <div class="ai-composer-actions">
+                <span class="ai-char-count" id="aiCharCount">0 字</span>
+                <button class="ai-send-btn" id="aiPushBtn">↑ Push (⌘S)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ==================== VSCODE STATUS BAR ==================== -->
+    <footer class="vsc-statusbar vscode-only" id="vscStatusBar">
+      <div class="status-group">
+        <button class="status-item clickable" id="vscBranchBtn" title="点击推送到 GitHub (Cmd+S)">
+          <span>⎇</span>
+          <span id="vscBranchText">main</span>
+        </button>
+        <button class="status-item clickable" id="vscSyncStatus" title="点击推送或拉取">Ready</button>
+      </div>
+      <div class="status-group">
+        <span class="status-item hide-mobile" id="vscCursorPos">Ln 1, Col 1</span>
+        <span class="status-item" id="vscCharCount">0 chars</span>
+        <span class="status-item hide-mobile">UTF-8</span>
+        <button class="status-item clickable" id="vscThemeStatusBtn" title="切换皮肤 (Cmd+Shift+M)">AI Agent</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal">
+      <h2>GitHub 同步配置</h2>
+      <p class="hint">
+        Token 仅保存在当前浏览器的 <code>localStorage</code> 中，不会发送到任何第三方服务器。建议使用仅授权目标私有仓库 <code>Contents: Read &amp; Write</code> 的 Fine-grained Token。
+      </p>
+      <div class="field">
+        <label for="cfgToken">GitHub Personal Access Token</label>
+        <input id="cfgToken" type="password" placeholder="github_pat_... 或 ghp_..." autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="cfgOwner">GitHub 用户名 (Owner)</label>
+        <input id="cfgOwner" type="text" placeholder="alphabet-he" />
+      </div>
+      <div class="field">
+        <label for="cfgRepo">私有笔记仓库名 (Repo)</label>
+        <input id="cfgRepo" type="text" placeholder="stealth-writer-notes" />
+      </div>
+      <div class="field">
+        <label for="cfgFile">默认文件名 (Path)</label>
+        <input id="cfgFile" type="text" placeholder="draft.md" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="btnClearToken">清除本地 Token</button>
+        <button class="btn btn-secondary" id="btnCopyMagicLink" title="复制带配置的链接发给手机，打开即自动完成配置">复制手机配置链接</button>
+        <button class="btn btn-secondary" id="btnCloseSettings">取消</button>
+        <button class="btn btn-primary" id="btnSaveSettings">保存并拉取</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <style>
+    /* Make editorShell transparent to layout in VSCode mode so textarea + gutter sit side by side cleanly */
+    body.theme-vscode #editorShell {
+      max-width: none;
+      padding-top: 0;
+      width: auto;
+    }
+    body.theme-vscode #editorRow {
+      gap: 0;
+    }
+  </style>
+
+  <script>
+    (() => {
+      // ============================================================
+      // CONFIG & STATE
+      // ============================================================
+      const DEFAULTS = {
+        owner: 'alphabet-he',
+        repo: 'stealth-writer-notes',
+        file: 'draft.md',
+        theme: 'vscode',
+      };
+
+      const STORAGE_KEYS = {
+        token: 'sw_gh_token',
+        owner: 'sw_gh_owner',
+        repo: 'sw_gh_repo',
+        file: 'sw_gh_file',
+        theme: 'sw_theme',
+        draftPrefix: 'sw_draft_',
+      };
+
+      const state = {
+        token: '',
+        owner: DEFAULTS.owner,
+        repo: DEFAULTS.repo,
+        file: DEFAULTS.file,
+        theme: DEFAULTS.theme,
+        sha: null,
+        remoteContent: '',
+        files: [],
+        dirty: false,
+        busy: false,
+        conflict: false,
+      };
+
+      // ============================================================
+      // DOM REFS
+      // ============================================================
+      const $ = (id) => document.getElementById(id);
+      const editor = $('editor');
+      const gutter = $('gutter');
+      const fileListEl = $('fileList');
+      const sidebar = $('sidebar');
+      const sidebarOverlay = $('sidebarOverlay');
+      const settingsModal = $('settingsModal');
+      const toastEl = $('toast');
+
+      let toastTimer = null;
+      function showToast(msg, ms = 2200) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      // ============================================================
+      // UTF-8 <-> BASE64 HELPERS (Chinese-safe)
+      // ============================================================
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToUtf8(b64) {
+        const clean = b64.replace(/\s/g, '');
+        const binary = atob(clean);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder().decode(bytes);
+      }
+
+      // ============================================================
+      // CONFIG LOAD / URL HASH IMPORT
+      // ============================================================
+      function loadConfig() {
+        // Support one-tap mobile setup via URL hash: #token=...&owner=...&repo=...&file=...
+        if (location.hash && location.hash.length > 1) {
+          const params = new URLSearchParams(location.hash.slice(1));
+          const hashToken = params.get('token');
+          if (hashToken) {
+            localStorage.setItem(STORAGE_KEYS.token, hashToken.trim());
+            if (params.get('owner')) localStorage.setItem(STORAGE_KEYS.owner, params.get('owner').trim());
+            if (params.get('repo')) localStorage.setItem(STORAGE_KEYS.repo, params.get('repo').trim());
+            if (params.get('file')) localStorage.setItem(STORAGE_KEYS.file, params.get('file').trim());
+            history.replaceState(null, '', location.pathname + location.search);
+            showToast('已从配置链接导入 GitHub Token');
+          }
+        }
+
+        state.token = localStorage.getItem(STORAGE_KEYS.token) || '';
+        state.owner = localStorage.getItem(STORAGE_KEYS.owner) || DEFAULTS.owner;
+        state.repo = localStorage.getItem(STORAGE_KEYS.repo) || DEFAULTS.repo;
+        state.file = localStorage.getItem(STORAGE_KEYS.file) || DEFAULTS.file;
+        state.theme = localStorage.getItem(STORAGE_KEYS.theme) || DEFAULTS.theme;
+      }
+
+      // ============================================================
+      // THEME MANAGEMENT
+      // ============================================================
+      function applyTheme(theme) {
+        state.theme = theme === 'ai' ? 'ai' : 'vscode';
+        localStorage.setItem(STORAGE_KEYS.theme, state.theme);
+        document.body.classList.toggle('theme-vscode', state.theme === 'vscode');
+        document.body.classList.toggle('theme-ai', state.theme === 'ai');
+
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.content = state.theme === 'ai' ? '#212121' : '#1e1e1e';
+
+        document.title = state.theme === 'ai'
+          ? 'Agent Workspace'
+          : `${state.file} — ${state.repo} — Visual Studio Code`;
+
+        renderFileList();
+        updateGutter();
+      }
+
+      function toggleTheme() {
+        applyTheme(state.theme === 'vscode' ? 'ai' : 'vscode');
+        showToast(state.theme === 'ai' ? '已切换：摸鱼-AI Agent' : '已切换：摸鱼-VSCode', 1400);
+      }
+
+      // ============================================================
+      // UI UPDATES (Gutter, Status, File List)
+      // ============================================================
+      function updateGutter() {
+        if (state.theme !== 'vscode') return;
+        const lines = editor.value.split('\n').length;
+        const arr = [];
+        for (let i = 1; i <= Math.max(lines, 30); i++) arr.push(i);
+        gutter.textContent = arr.join('\n');
+        gutter.scrollTop = editor.scrollTop;
+      }
+
+      function updateCursorAndCount() {
+        const text = editor.value;
+        const chars = text.replace(/\s/g, '').length;
+        $('vscCharCount').textContent = `${chars} chars`;
+        $('aiCharCount').textContent = `${chars} 字`;
+
+        const pos = editor.selectionStart || 0;
+        const before = text.slice(0, pos).split('\n');
+        const ln = before.length;
+        const col = before[before.length - 1].length + 1;
+        $('vscCursorPos').textContent = `Ln ${ln}, Col ${col}`;
+      }
+
+      function updateStatusUI(statusText) {
+        const dirty = state.dirty;
+        $('vscTabName').textContent = state.file;
+        $('vscBreadRepo').textContent = state.repo;
+        $('vscBreadFile').textContent = state.file;
+        $('vscTitleText').textContent = `${state.repo} — ${state.file}`;
+        $('aiHeaderFile').textContent = state.file;
+
+        $('vscTabDirty').classList.toggle('visible', dirty);
+        $('actDirtyBadge').classList.toggle('visible', dirty);
+        $('vscBranchText').textContent = dirty ? 'main*' : 'main';
+
+        const bar = $('vscStatusBar');
+        bar.classList.toggle('dirty', dirty && !state.conflict);
+        bar.classList.toggle('error', state.conflict);
+
+        const aiStatusBtn = $('aiStatusBtn');
+        aiStatusBtn.classList.toggle('dirty', dirty && !state.conflict);
+        aiStatusBtn.classList.toggle('error', state.conflict);
+
+        if (statusText) {
+          $('vscSyncStatus').textContent = statusText;
+          aiStatusBtn.textContent = statusText;
+        } else if (state.conflict) {
+          $('vscSyncStatus').textContent = '⚠ Conflict (点击拉取)';
+          aiStatusBtn.textContent = '⚠ 冲突 · 点击拉取';
+        } else if (dirty) {
+          $('vscSyncStatus').textContent = '● Unsaved (⌘S)';
+          aiStatusBtn.textContent = '● 未推送 (⌘S)';
+        } else {
+          const now = new Date().toTimeString().slice(0, 5);
+          $('vscSyncStatus').textContent = `✓ Synced ${now}`;
+          aiStatusBtn.textContent = `✓ Synced ${now}`;
+        }
+
+        if (state.theme === 'vscode') {
+          document.title = `${dirty ? '● ' : ''}${state.file} — ${state.repo} — Visual Studio Code`;
+        }
+      }
+
+      function renderFileList() {
+        const files = state.files.length ? state.files : [state.file];
+        let html = '';
+
+        if (state.theme === 'vscode') {
+          // Realistic collapsed decoy folders
+          html += `
+            <div class="file-item decoy"><span class="file-badge badge-dir">▸</span><span>src</span></div>
+            <div class="file-item decoy"><span class="file-badge badge-dir">▸</span><span>internal</span></div>
+          `;
+          for (const name of files) {
+            const active = name === state.file ? 'active' : '';
+            html += `
+              <div class="file-item ${active}" data-file="${escapeHtml(name)}">
+                <span class="file-badge badge-md">M↓</span>
+                <span>${escapeHtml(name)}</span>
+              </div>
+            `;
+          }
+          html += `
+            <div class="file-item decoy"><span class="file-badge badge-ts">TS</span><span>auth_middleware.ts</span></div>
+            <div class="file-item decoy"><span class="file-badge badge-json">{}</span><span>package.json</span></div>
+            <div class="file-item decoy"><span class="file-badge badge-json">{}</span><span>tsconfig.json</span></div>
+          `;
+        } else {
+          for (const name of files) {
+            const active = name === state.file ? 'active' : '';
+            html += `
+              <div class="file-item ${active}" data-file="${escapeHtml(name)}">
+                <span>💬</span>
+                <span>${escapeHtml(name)}</span>
+              </div>
+            `;
+          }
+          html += `
+            <div class="ai-side-label" style="margin-top:12px;">Previous 7 Days</div>
+            <div class="file-item decoy"><span>💬</span><span>Refactor OAuth token refresh</span></div>
+            <div class="file-item decoy"><span>💬</span><span>Debug k8s pod OOMKilled</span></div>
+            <div class="file-item decoy"><span>💬</span><span>Optimize PostgreSQL index</span></div>
+            <div class="file-item decoy"><span>💬</span><span>iOS WebKit scroll bounce fix</span></div>
+          `;
+        }
+
+        fileListEl.innerHTML = html;
+        fileListEl.querySelectorAll('.file-item[data-file]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const target = el.getAttribute('data-file');
+            closeMobileSidebar();
+            if (target && target !== state.file) {
+              if (state.dirty && !confirm(`当前 ${state.file} 有未推送的改动，确定切换文件吗？（本地草稿已暂存）`)) {
+                return;
+              }
+              state.file = target;
+              localStorage.setItem(STORAGE_KEYS.file, target);
+              pullFile();
+            }
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      // ============================================================
+      // GITHUB CONTENTS API
+      // ============================================================
+      function ghHeaders() {
+        return {
+          'Authorization': `Bearer ${state.token}`,
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        };
+      }
+
+      async function fetchFileList() {
+        if (!state.token) return;
+        try {
+          const url = `https://api.github.com/repos/${encodeURIComponent(state.owner)}/${encodeURIComponent(state.repo)}/contents/?t=${Date.now()}`;
+          const res = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+          if (!res.ok) return;
+          const items = await res.json();
+          if (Array.isArray(items)) {
+            state.files = items
+              .filter((i) => i.type === 'file')
+              .map((i) => i.name)
+              .sort((a, b) => a.localeCompare(b));
+            if (!state.files.includes(state.file)) {
+              state.files.unshift(state.file);
+            }
+            renderFileList();
+          }
+        } catch (err) {
+          console.warn('List files failed:', err);
+        }
+      }
+
+      async function pullFile() {
+        if (!state.token) {
+          openSettings();
+          return;
+        }
+        if (state.busy) return;
+        state.busy = true;
+        state.conflict = false;
+        updateStatusUI('Pulling...');
+
+        try {
+          const encodedPath = state.file.split('/').map(encodeURIComponent).join('/');
+          const url = `https://api.github.com/repos/${encodeURIComponent(state.owner)}/${encodeURIComponent(state.repo)}/contents/${encodedPath}?t=${Date.now()}`;
+          const res = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+
+          if (res.status === 404) {
+            // New file not yet created on GitHub
+            state.sha = null;
+            state.remoteContent = '';
+            editor.value = '';
+            state.dirty = false;
+            updateGutter();
+            updateCursorAndCount();
+            updateStatusUI('New file (⌘S 创建)');
+            renderFileList();
+            showToast(`新文件 ${state.file}，按 ⌘S 推送创建`);
+            return;
+          }
+
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('Token 无效或无该仓库权限 (401/403)');
+          }
+
+          if (!res.ok) {
+            throw new Error(`拉取失败 (HTTP ${res.status})`);
+          }
+
+          const data = await res.json();
+          const text = data.content ? base64ToUtf8(data.content) : '';
+          state.sha = data.sha;
+          state.remoteContent = text;
+          editor.value = text;
+          state.dirty = false;
+
+          localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, text);
+          updateGutter();
+          updateCursorAndCount();
+          updateStatusUI();
+          renderFileList();
+          showToast(`已拉取最新 ${state.file}`, 1500);
+        } catch (err) {
+          updateStatusUI('Pull Failed');
+          showToast(err.message || '拉取失败，请检查网络或 Token', 3500);
+        } finally {
+          state.busy = false;
+        }
+      }
+
+      async function pushFile() {
+        if (!state.token) {
+          openSettings();
+          return;
+        }
+        if (state.busy) return;
+        state.busy = true;
+        updateStatusUI('Pushing...');
+
+        try {
+          const content = editor.value;
+          const encodedPath = state.file.split('/').map(encodeURIComponent).join('/');
+          const url = `https://api.github.com/repos/${encodeURIComponent(state.owner)}/${encodeURIComponent(state.repo)}/contents/${encodedPath}`;
+
+          const payload = {
+            message: `sync: ${state.file} (${new Date().toLocaleString('zh-CN', { hour12: false })})`,
+            content: utf8ToBase64(content),
+          };
+          if (state.sha) payload.sha = state.sha;
+
+          const res = await fetch(url, {
+            method: 'PUT',
+            headers: {
+              ...ghHeaders(),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (res.status === 409) {
+            state.conflict = true;
+            updateStatusUI();
+            showToast('远端已有更新 (409 冲突)，请先备份文本再点击拉取', 4000);
+            return;
+          }
+
+          if (res.status === 401 || res.status === 403) {
+            throw new Error('推送失败：Token 无写入权限 (401/403)');
+          }
+
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(`推送失败 (${res.status}): ${errBody.message || ''}`);
+          }
+
+          const data = await res.json();
+          state.sha = data.content && data.content.sha ? data.content.sha : state.sha;
+          state.remoteContent = content;
+          state.dirty = false;
+          state.conflict = false;
+
+          localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, content);
+          updateStatusUI();
+          showToast('已推送到 GitHub ✓', 1500);
+
+          if (!state.files.includes(state.file)) {
+            fetchFileList();
+          }
+        } catch (err) {
+          updateStatusUI('Push Failed');
+          showToast(err.message || '推送失败', 3500);
+        } finally {
+          state.busy = false;
+        }
+      }
+
+      function createNewFile() {
+        const name = prompt('输入新文件名（例如 ideas.md 或 chapter2.md）：', 'note-' + new Date().toISOString().slice(5, 10) + '.md');
+        if (!name) return;
+        const clean = name.trim().replace(/^\/+/, '');
+        if (!clean) return;
+        state.file = clean;
+        localStorage.setItem(STORAGE_KEYS.file, clean);
+        closeMobileSidebar();
+        pullFile();
+      }
+
+      // ============================================================
+      // SETTINGS MODAL
+      // ============================================================
+      function openSettings() {
+        $('cfgToken').value = state.token;
+        $('cfgOwner').value = state.owner;
+        $('cfgRepo').value = state.repo;
+        $('cfgFile').value = state.file;
+        settingsModal.classList.remove('hidden');
+        setTimeout(() => $('cfgToken').focus(), 50);
+      }
+
+      function closeSettings() {
+        settingsModal.classList.add('hidden');
+      }
+
+      $('btnSaveSettings').addEventListener('click', () => {
+        const token = $('cfgToken').value.trim();
+        const owner = $('cfgOwner').value.trim() || DEFAULTS.owner;
+        const repo = $('cfgRepo').value.trim() || DEFAULTS.repo;
+        const file = $('cfgFile').value.trim() || DEFAULTS.file;
+
+        if (!token) {
+          showToast('请填入 GitHub Token');
+          return;
+        }
+
+        state.token = token;
+        state.owner = owner;
+        state.repo = repo;
+        state.file = file;
+
+        localStorage.setItem(STORAGE_KEYS.token, token);
+        localStorage.setItem(STORAGE_KEYS.owner, owner);
+        localStorage.setItem(STORAGE_KEYS.repo, repo);
+        localStorage.setItem(STORAGE_KEYS.file, file);
+
+        closeSettings();
+        fetchFileList();
+        pullFile();
+      });
+
+      $('btnCloseSettings').addEventListener('click', closeSettings);
+
+      $('btnClearToken').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.token);
+        state.token = '';
+        $('cfgToken').value = '';
+        showToast('已清除本地 Token');
+      });
+
+      $('btnCopyMagicLink').addEventListener('click', async () => {
+        const token = $('cfgToken').value.trim() || state.token;
+        const owner = $('cfgOwner').value.trim() || state.owner;
+        const repo = $('cfgRepo').value.trim() || state.repo;
+        const file = $('cfgFile').value.trim() || state.file;
+        if (!token) {
+          showToast('请先输入 Token 再复制链接');
+          return;
+        }
+        const hash = new URLSearchParams({ token, owner, repo, file }).toString();
+        const magicUrl = `${location.origin}${location.pathname}#${hash}`;
+        try {
+          await navigator.clipboard.writeText(magicUrl);
+          showToast('已复制！发给手机点开即可自动配置（注意保密）', 3000);
+        } catch {
+          prompt('复制以下链接发送到手机打开：', magicUrl);
+        }
+      });
+
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+
+      // ============================================================
+      // MOBILE SIDEBAR DRAWER
+      // ============================================================
+      function toggleMobileSidebar() {
+        sidebar.classList.toggle('open');
+        sidebarOverlay.classList.toggle('open');
+      }
+      function closeMobileSidebar() {
+        sidebar.classList.remove('open');
+        sidebarOverlay.classList.remove('open');
+      }
+
+      $('vscMenuBtn').addEventListener('click', toggleMobileSidebar);
+      $('aiMenuBtn').addEventListener('click', toggleMobileSidebar);
+      sidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+      // ============================================================
+      // EDITOR & SHORTCUT EVENTS
+      // ============================================================
+      editor.addEventListener('input', () => {
+        state.dirty = editor.value !== state.remoteContent;
+        localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
+        updateGutter();
+        updateCursorAndCount();
+        updateStatusUI();
+      });
+
+      editor.addEventListener('scroll', () => {
+        gutter.scrollTop = editor.scrollTop;
+      });
+
+      editor.addEventListener('click', updateCursorAndCount);
+      editor.addEventListener('keyup', updateCursorAndCount);
+
+      // Support Tab key for indentation inside textarea
+      editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = editor.selectionStart;
+          const end = editor.selectionEnd;
+          editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
+          editor.selectionStart = editor.selectionEnd = start + 2;
+          editor.dispatchEvent(new Event('input'));
+        }
+      });
+
+      // Global shortcuts: Cmd/Ctrl+S (Push), Cmd/Ctrl+Shift+M (Toggle Theme)
+      window.addEventListener('keydown', (e) => {
+        const mod = e.metaKey || e.ctrlKey;
+        if (mod && !e.shiftKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          pushFile();
+        } else if (mod && e.shiftKey && e.key.toLowerCase() === 'm') {
+          e.preventDefault();
+          toggleTheme();
+        }
+      });
+
+      // Wire buttons
+      $('vscPullBtn').addEventListener('click', pullFile);
+      $('actPullBtn').addEventListener('click', pullFile);
+      $('aiPullBtn').addEventListener('click', pullFile);
+
+      $('vscPushTopBtn').addEventListener('click', pushFile);
+      $('actPushBtn').addEventListener('click', pushFile);
+      $('vscBranchBtn').addEventListener('click', pushFile);
+      $('aiPushBtn').addEventListener('click', pushFile);
+
+      $('vscSyncStatus').addEventListener('click', () => state.conflict ? pullFile() : pushFile());
+      $('aiStatusBtn').addEventListener('click', () => state.conflict ? pullFile() : pushFile());
+
+      $('actThemeBtn').addEventListener('click', toggleTheme);
+      $('vscThemeStatusBtn').addEventListener('click', toggleTheme);
+      $('aiThemeBtn').addEventListener('click', () => { closeMobileSidebar(); toggleTheme(); });
+      $('aiThemeTopBtn').addEventListener('click', toggleTheme);
+
+      $('actSettingsBtn').addEventListener('click', openSettings);
+      $('vscSettingsSideBtn').addEventListener('click', () => { closeMobileSidebar(); openSettings(); });
+      $('aiSettingsBtn').addEventListener('click', () => { closeMobileSidebar(); openSettings(); });
+
+      $('vscNewFileBtn').addEventListener('click', createNewFile);
+      $('aiNewFileBtn').addEventListener('click', createNewFile);
+
+      // Warn before closing tab with unsaved changes
+      window.addEventListener('beforeunload', (e) => {
+        if (state.dirty) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      // ============================================================
+      // BOOTSTRAP
+      // ============================================================
+      loadConfig();
+      applyTheme(state.theme);
+      updateGutter();
+      updateCursorAndCount();
+      updateStatusUI('Idle');
+
+      if (state.token) {
+        fetchFileList();
+        pullFile();
+      } else {
+        openSettings();
+      }
+    })();
+  </script>
+</body>
+</html>
