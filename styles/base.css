@@ -7,7 +7,7 @@
 
 @media (display-mode: standalone) {
   :root {
-    --safe-top: max(env(safe-area-inset-top, 0px), 24px);
+    --safe-top: max(env(safe-area-inset-top, 0px), 44px);
   }
 }
 
