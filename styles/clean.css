@@ -178,6 +178,42 @@ body.theme-clean #editor::placeholder {
   opacity: 0.55;
 }
 
+/* Traditional Chinese Prose Mode (Clean themes only, pure visual) */
+body.theme-clean.prose-mode-active #editor {
+  display: none;
+}
+body.theme-clean.prose-mode-active #proseEditor {
+  display: block;
+  --prose-lh: 1.9;
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  line-height: var(--prose-lh);
+  color: var(--clean-text);
+  caret-color: var(--clean-accent);
+  padding: 16px 0 80px;
+  position: relative;
+}
+body.theme-clean.prose-mode-active #proseEditor p {
+  margin: 0;
+  text-indent: 2em;
+  line-height: var(--prose-lh);
+  margin-bottom: calc(var(--prose-lh) * 0.2em);
+  min-height: calc(var(--prose-lh) * 1em);
+}
+body.theme-clean.prose-mode-active #proseEditor p:last-child {
+  margin-bottom: 0;
+}
+body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: 16px;
+  left: 0;
+  text-indent: 2em;
+  color: var(--clean-muted);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 /* Subtle Centered Footer */
 .clean-footer {
   height: 34px;
@@ -199,9 +235,14 @@ body.theme-clean #editor::placeholder {
   .clean-header { padding-left: 12px; padding-right: 12px; }
   body.theme-clean #editorShell { padding: 4px 18px 0; }
   body.theme-clean #editor { font-size: 16px; line-height: 1.85; }
+  body.theme-clean.prose-mode-active #proseEditor {
+    --prose-lh: 1.85;
+    font-size: 16px;
+  }
   .clean-footer { padding: 0 18px env(safe-area-inset-bottom, 0px); }
 }
 
-body.theme-clean.center-scroll-on #editor {
+body.theme-clean.center-scroll-on #editor,
+body.theme-clean.prose-mode-active.center-scroll-on #proseEditor {
   padding-bottom: 50vh;
 }

@@ -182,6 +182,13 @@
                     spellcheck="false"
                     placeholder="在这里开始写作...&#10;&#10;快捷键：&#10;• Cmd/Ctrl + S : 推送到 GitHub&#10;• Cmd/Ctrl + Shift + M : 循环切换主题（或按 1/2/3/4 直达）&#10;• 打开或刷新页面自动从 GitHub 拉取最新内容"
                   ></textarea>
+                  <div
+                    id="proseEditor"
+                    class="prose-editor"
+                    contenteditable="true"
+                    spellcheck="false"
+                    data-placeholder="在这里开始写作..."
+                  ></div>
                 </div>
               </div>
 
@@ -271,6 +278,18 @@
           </span>
           <span class="switch">
             <input id="cfgCenterScroll" type="checkbox" checked />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
+      <div class="field field-toggle">
+        <label class="toggle-row" for="cfgProseMode">
+          <span class="toggle-text">
+            <span>传统中文文本模式</span>
+            <small>仅纯净主题生效：段首缩进 2 字、1.2 倍段间距，仍保存为 .md</small>
+          </span>
+          <span class="switch">
+            <input id="cfgProseMode" type="checkbox" />
             <span class="switch-slider"></span>
           </span>
         </label>

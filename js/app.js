@@ -6,6 +6,15 @@ import {
   DECOY_AI_DIALOGS,
   renderHighlightedCode,
 } from './decoys.js';
+import {
+  setProseText,
+  getProseText,
+  getProseSelection,
+  setProseSelection,
+  normalizeProseDOM,
+  insertPlainTextIntoProse,
+  getProseCaretMetrics,
+} from './prose.js';
 
 // ============================================================
 // CONFIG & STATE
@@ -26,6 +35,7 @@ const STORAGE_KEYS = {
   vscSplit: 'sw_vsc_split',
   aiSplit: 'sw_ai_split',
   centerScroll: 'sw_center_scroll',
+  proseMode: 'sw_cn_prose',
   draftPrefix: 'sw_draft_',
 };
 
@@ -55,6 +65,7 @@ const state = {
   aiSplitOpen: window.innerWidth >= 1120,
   aiSplitDialogId: DECOY_AI_DIALOGS[0].id,
   centerScroll: true,
+  proseMode: false,
 };
 
 // ============================================================
@@ -62,6 +73,7 @@ const state = {
 // ============================================================
 const $ = (id) => document.getElementById(id);
 const editor = $('editor');
+const proseEditor = $('proseEditor');
 const gutter = $('gutter');
 const fileListEl = $('fileList');
 const sidebar = $('sidebar');
@@ -112,6 +124,13 @@ function loadConfig() {
 
   const savedCenterScroll = localStorage.getItem(STORAGE_KEYS.centerScroll);
   state.centerScroll = savedCenterScroll === null ? true : savedCenterScroll === '1';
+
+  const savedProseMode = localStorage.getItem(STORAGE_KEYS.proseMode);
+  state.proseMode = savedProseMode === '1';
+}
+
+function isProseActive() {
+  return state.proseMode && (state.theme === 'light' || state.theme === 'dark');
 }
 
 // ============================================================
@@ -146,9 +165,39 @@ function applyTheme(theme) {
   closeMobileSidebar();
   renderFileList();
   renderSplitPane();
+  syncEditorViewMode();
   updateGutter();
   updateStatusUI();
   syncLastCaretY();
+}
+
+function syncEditorViewMode({ preserveHistory = false } = {}) {
+  const active = isProseActive();
+  const wasActive = document.body.classList.contains('prose-mode-active');
+  document.body.classList.toggle('prose-mode-active', active);
+
+  const proseCheckbox = $('cfgProseMode');
+  if (proseCheckbox) proseCheckbox.checked = state.proseMode;
+
+  if (active && !wasActive) {
+    setProseText(proseEditor, editor.value);
+  }
+
+  if (active !== wasActive) {
+    if (!preserveHistory) {
+      resetHistory(editor.value);
+    }
+    lastCaretY = null;
+  }
+}
+
+function applyProseMode(enabled, { notifyIfNonClean = false } = {}) {
+  state.proseMode = !!enabled;
+  localStorage.setItem(STORAGE_KEYS.proseMode, state.proseMode ? '1' : '0');
+  syncEditorViewMode();
+  if (notifyIfNonClean && state.proseMode && !isProseActive()) {
+    showToast('已开启传统中文模式（切换至纯净主题生效）', 2400);
+  }
 }
 
 function applyCenterScroll(enabled) {
@@ -544,6 +593,9 @@ async function pullFile() {
     state.sha = result.sha;
     state.remoteContent = result.content;
     editor.value = result.content;
+    if (isProseActive()) {
+      setProseText(proseEditor, result.content);
+    }
     state.dirty = false;
     resetHistory(result.content);
     lastCaretY = null;
@@ -632,6 +684,7 @@ function createNewFile() {
 function openSettings() {
   $('cfgTheme').value = state.theme;
   $('cfgCenterScroll').checked = state.centerScroll;
+  $('cfgProseMode').checked = state.proseMode;
   $('cfgToken').value = state.token;
   $('cfgOwner').value = state.owner;
   $('cfgRepo').value = state.repo;
@@ -651,9 +704,14 @@ $('cfgCenterScroll').addEventListener('change', (e) => {
   applyCenterScroll(e.target.checked);
 });
 
+$('cfgProseMode').addEventListener('change', (e) => {
+  applyProseMode(e.target.checked, { notifyIfNonClean: true });
+});
+
 $('btnSaveSettings').addEventListener('click', () => {
   const theme = $('cfgTheme').value;
   const centerScroll = $('cfgCenterScroll').checked;
+  const proseMode = $('cfgProseMode').checked;
   const token = $('cfgToken').value.trim();
   const owner = $('cfgOwner').value.trim() || DEFAULTS.owner;
   const repo = $('cfgRepo').value.trim() || DEFAULTS.repo;
@@ -661,6 +719,7 @@ $('btnSaveSettings').addEventListener('click', () => {
 
   applyTheme(theme);
   applyCenterScroll(centerScroll);
+  applyProseMode(proseMode);
 
   if (!token) {
     closeSettings();
@@ -797,25 +856,36 @@ function getCaretMetrics() {
   return { top: marker.offsetTop, lineHeight };
 }
 
+function getActiveCaretMetrics() {
+  if (isProseActive()) {
+    return getProseCaretMetrics(proseEditor);
+  }
+  if (!editor || editor.clientWidth === 0) return null;
+  return getCaretMetrics();
+}
+
 function syncLastCaretY() {
-  if (!editor || editor.clientWidth === 0) return;
-  lastCaretY = getCaretMetrics().top;
+  const metrics = getActiveCaretMetrics();
+  if (metrics) lastCaretY = metrics.top;
 }
 
 function scrollCaretToCenter(metrics) {
   if (!state.centerScroll) return;
-  const { top, lineHeight } = metrics || getCaretMetrics();
-  const targetTop = Math.max(0, top + lineHeight / 2 - editor.clientHeight / 2);
+  const resolved = metrics || getActiveCaretMetrics();
+  if (!resolved) return;
+  const targetEl = isProseActive() ? proseEditor : editor;
+  const targetTop = Math.max(0, resolved.top + resolved.lineHeight / 2 - targetEl.clientHeight / 2);
   if (centerScrollRaf) cancelAnimationFrame(centerScrollRaf);
   centerScrollRaf = requestAnimationFrame(() => {
     centerScrollRaf = null;
-    editor.scrollTo({ top: targetTop, behavior: 'smooth' });
+    targetEl.scrollTo({ top: targetTop, behavior: 'smooth' });
   });
 }
 
 function handleEditLineCenter() {
-  if (isComposing || editor.clientWidth === 0) return;
-  const metrics = getCaretMetrics();
+  if (isComposing) return;
+  const metrics = getActiveCaretMetrics();
+  if (!metrics) return;
   const prevY = lastCaretY;
   lastCaretY = metrics.top;
   if (state.centerScroll && prevY !== null && Math.abs(metrics.top - prevY) > metrics.lineHeight * 0.4) {
@@ -832,7 +902,7 @@ const HISTORY_DEBOUNCE_MS = 450;
 const editHistory = {
   undoStack: [],
   redoStack: [],
-  current: { value: '', start: 0, end: 0 },
+  current: { value: '', start: 0, end: 0, proseSel: null },
   lastEditTime: 0,
   lastEditKind: '',
   selectionMoved: false,
@@ -854,12 +924,48 @@ function updateHistoryButtons() {
   for (const btn of getRedoButtons()) btn.disabled = !canRedo;
 }
 
-function resetHistory(value = editor.value) {
+function captureSelectionSnapshot(value = editor.value) {
+  if (isProseActive()) {
+    return {
+      value,
+      start: 0,
+      end: 0,
+      proseSel: getProseSelection(proseEditor) || {
+        startPara: 0,
+        startOffset: 0,
+        endPara: 0,
+        endOffset: 0,
+      },
+    };
+  }
   const start = Math.min(editor.selectionStart || 0, value.length);
   const end = Math.min(editor.selectionEnd || 0, value.length);
+  return { value, start, end, proseSel: null };
+}
+
+function cloneSnapshot(snap) {
+  return {
+    value: snap.value,
+    start: snap.start,
+    end: snap.end,
+    proseSel: snap.proseSel ? { ...snap.proseSel } : null,
+  };
+}
+
+function sameProseSel(a, b) {
+  if (!a || !b) return a === b;
+  return (
+    a.startPara === b.startPara &&
+    a.startOffset === b.startOffset &&
+    a.endPara === b.endPara &&
+    a.endOffset === b.endOffset
+  );
+}
+
+function resetHistory(value = editor.value) {
   editHistory.undoStack = [];
   editHistory.redoStack = [];
-  editHistory.current = { value, start, end };
+  editHistory.current = captureSelectionSnapshot(value);
   editHistory.lastEditTime = 0;
   editHistory.lastEditKind = '';
   editHistory.selectionMoved = false;
@@ -870,6 +976,16 @@ function syncSelectionTracking() {
   if (isComposing || editHistory.isApplying) return;
   if (editor.value !== editHistory.current.value) return;
   syncLastCaretY();
+
+  if (isProseActive()) {
+    const sel = getProseSelection(proseEditor);
+    if (sel && !sameProseSel(sel, editHistory.current.proseSel)) {
+      editHistory.current.proseSel = sel;
+      editHistory.selectionMoved = true;
+    }
+    return;
+  }
+
   const start = editor.selectionStart || 0;
   const end = editor.selectionEnd || 0;
   if (start !== editHistory.current.start || end !== editHistory.current.end) {
@@ -891,8 +1007,7 @@ function recordHistory({ inputType = '', forceSplit = false } = {}) {
   const value = editor.value;
   if (value === editHistory.current.value) return;
 
-  const start = editor.selectionStart || 0;
-  const end = editor.selectionEnd || 0;
+  const nextSnap = captureSelectionSnapshot(value);
   const now = Date.now();
   const kind = getEditKind(inputType);
   const lenDiff = Math.abs(value.length - editHistory.current.value.length);
@@ -914,14 +1029,14 @@ function recordHistory({ inputType = '', forceSplit = false } = {}) {
     lenDiff > 2;
 
   if (shouldSplit) {
-    editHistory.undoStack.push({ ...editHistory.current });
+    editHistory.undoStack.push(cloneSnapshot(editHistory.current));
     if (editHistory.undoStack.length > HISTORY_LIMIT) {
       editHistory.undoStack.shift();
     }
   }
 
   editHistory.redoStack = [];
-  editHistory.current = { value, start, end };
+  editHistory.current = nextSnap;
   editHistory.lastEditTime = isBreakInput || forceSplit ? 0 : now;
   editHistory.lastEditKind = kind;
   editHistory.selectionMoved = false;
@@ -931,10 +1046,21 @@ function recordHistory({ inputType = '', forceSplit = false } = {}) {
 function applyHistorySnapshot(snapshot) {
   editHistory.isApplying = true;
   editor.value = snapshot.value;
-  if (document.activeElement !== editor) {
-    editor.focus({ preventScroll: true });
+
+  if (isProseActive()) {
+    setProseText(proseEditor, snapshot.value);
+    if (document.activeElement !== proseEditor) {
+      proseEditor.focus({ preventScroll: true });
+    }
+    if (snapshot.proseSel) {
+      setProseSelection(proseEditor, snapshot.proseSel);
+    }
+  } else {
+    if (document.activeElement !== editor) {
+      editor.focus({ preventScroll: true });
+    }
+    editor.setSelectionRange(snapshot.start, snapshot.end);
   }
-  editor.setSelectionRange(snapshot.start, snapshot.end);
 
   state.dirty = editor.value !== state.remoteContent;
   localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
@@ -948,9 +1074,9 @@ function applyHistorySnapshot(snapshot) {
 
 function performUndo() {
   if (editHistory.undoStack.length === 0) return;
-  editHistory.redoStack.push({ ...editHistory.current });
+  editHistory.redoStack.push(cloneSnapshot(editHistory.current));
   const prev = editHistory.undoStack.pop();
-  editHistory.current = { ...prev };
+  editHistory.current = cloneSnapshot(prev);
   editHistory.lastEditTime = 0;
   editHistory.selectionMoved = false;
   applyHistorySnapshot(prev);
@@ -958,9 +1084,9 @@ function performUndo() {
 
 function performRedo() {
   if (editHistory.redoStack.length === 0) return;
-  editHistory.undoStack.push({ ...editHistory.current });
+  editHistory.undoStack.push(cloneSnapshot(editHistory.current));
   const next = editHistory.redoStack.pop();
-  editHistory.current = { ...next };
+  editHistory.current = cloneSnapshot(next);
   editHistory.lastEditTime = 0;
   editHistory.selectionMoved = false;
   applyHistorySnapshot(next);
@@ -1013,9 +1139,80 @@ editor.addEventListener('keyup', () => {
   syncSelectionTracking();
 });
 document.addEventListener('selectionchange', () => {
-  if (document.activeElement === editor) {
+  if (document.activeElement === editor || document.activeElement === proseEditor) {
     updateCursorAndCount();
     syncSelectionTracking();
+  }
+});
+
+// ============================================================
+// PROSE EDITOR EVENTS (Traditional Chinese Mode)
+// ============================================================
+function syncFromProse({ inputType = '', forceSplit = false } = {}) {
+  normalizeProseDOM(proseEditor);
+  editor.value = getProseText(proseEditor);
+  state.dirty = editor.value !== state.remoteContent;
+  localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
+  recordHistory({ inputType, forceSplit });
+  updateCursorAndCount();
+  updateStatusUI();
+  handleEditLineCenter();
+}
+
+proseEditor.addEventListener('compositionstart', () => {
+  isComposing = true;
+});
+
+proseEditor.addEventListener('compositionend', () => {
+  isComposing = false;
+  syncFromProse({ forceSplit: true });
+});
+
+proseEditor.addEventListener('input', (e) => {
+  if (editHistory.isApplying || isComposing) return;
+  syncFromProse({ inputType: e.inputType || '' });
+});
+
+proseEditor.addEventListener('paste', (e) => {
+  e.preventDefault();
+  const plain = (e.clipboardData || window.clipboardData)?.getData('text/plain') || '';
+  insertPlainTextIntoProse(proseEditor, plain);
+  syncFromProse({ inputType: 'insertFromPaste', forceSplit: true });
+});
+
+proseEditor.addEventListener('focus', () => {
+  updateCursorAndCount();
+  syncSelectionTracking();
+});
+proseEditor.addEventListener('click', () => {
+  updateCursorAndCount();
+  syncSelectionTracking();
+});
+proseEditor.addEventListener('mouseup', syncSelectionTracking);
+proseEditor.addEventListener('keyup', () => {
+  updateCursorAndCount();
+  syncSelectionTracking();
+});
+
+proseEditor.addEventListener('keydown', (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && !e.altKey) {
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+    if ((key === 'z' && e.shiftKey) || (e.ctrlKey && !e.metaKey && key === 'y')) {
+      e.preventDefault();
+      performRedo();
+      return;
+    }
+    // Block rich-text formatting shortcuts
+    if (key === 'b' || key === 'i' || key === 'u') {
+      e.preventDefault();
+      return;
+    }
   }
 });
 
@@ -1136,6 +1333,7 @@ window.addEventListener('beforeunload', (e) => {
 loadConfig();
 applyTheme(state.theme);
 applyCenterScroll(state.centerScroll);
+syncEditorViewMode({ preserveHistory: true });
 resetHistory(editor.value);
 updateGutter();
 updateCursorAndCount();
