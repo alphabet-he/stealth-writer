@@ -402,3 +402,8 @@ body.theme-vscode .split-pane {
   }
   .status-item { height: 36px; }
 }
+
+body.theme-vscode.center-scroll-on #editor,
+body.theme-vscode.center-scroll-on .gutter {
+  padding-bottom: 50vh;
+}

@@ -201,3 +201,7 @@ body.theme-clean #editor::placeholder {
   body.theme-clean #editor { font-size: 16px; line-height: 1.85; }
   .clean-footer { padding: 0 18px env(safe-area-inset-bottom, 0px); }
 }
+
+body.theme-clean.center-scroll-on #editor {
+  padding-bottom: 50vh;
+}

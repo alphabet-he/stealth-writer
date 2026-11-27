@@ -424,3 +424,12 @@ body.theme-ai .split-pane {
     padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+body.theme-ai.center-scroll-on #editor {
+  padding-bottom: 50vh;
+}
+body.theme-ai .undo-btn:disabled:hover,
+body.theme-ai .redo-btn:disabled:hover {
+  background: #2c2c2c !important;
+  color: #dcdcdc;
+}

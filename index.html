@@ -115,6 +115,8 @@
             <span class="clean-filename" id="cleanFileName">draft.md</span>
           </div>
           <div class="clean-header-right">
+            <button class="clean-btn undo-btn" id="cleanUndoBtn" title="撤回 (Cmd+Z)" disabled>↶</button>
+            <button class="clean-btn redo-btn" id="cleanRedoBtn" title="恢复 (Cmd+Shift+Z)" disabled>↷</button>
             <button class="clean-btn" id="cleanPullBtn" title="拉取最新">↻</button>
             <button class="clean-btn" id="cleanStatusBtn" title="点击推送 (Cmd+S)">✓ 已同步</button>
             <button class="clean-btn" id="cleanThemeToggle" title="切换明/暗背景">☀ 明亮</button>
@@ -132,6 +134,8 @@
             </div>
           </div>
           <div class="ai-header-right">
+            <button class="ai-pill-btn undo-btn" id="aiUndoBtn" title="撤回 (Cmd+Z)" disabled>↶</button>
+            <button class="ai-pill-btn redo-btn" id="aiRedoBtn" title="恢复 (Cmd+Shift+Z)" disabled>↷</button>
             <button class="ai-pill-btn hide-mobile" id="aiSplitToggleBtn" title="分屏展示参考对话">◫ Split</button>
             <button class="ai-pill-btn" id="aiPullBtn" title="拉取最新">↻ 拉取</button>
             <button class="ai-pill-btn" id="aiStatusBtn" title="点击推送到 GitHub (Cmd+S)">✓ Synced</button>
@@ -152,6 +156,8 @@
                 </div>
               </div>
               <div class="vsc-tab-actions">
+                <button class="vsc-icon-btn undo-btn" id="vscUndoBtn" title="撤回 (Cmd+Z)" disabled>↶</button>
+                <button class="vsc-icon-btn redo-btn" id="vscRedoBtn" title="恢复 (Cmd+Shift+Z)" disabled>↷</button>
                 <button class="vsc-icon-btn hide-mobile" id="vscSplitToggleBtn" title="分屏打开代码参考 (Split Editor Right)">◫</button>
               </div>
             </div>
@@ -257,6 +263,18 @@
           <option value="light">纯净 - 明亮</option>
         </select>
       </div>
+      <div class="field field-toggle">
+        <label class="toggle-row" for="cfgCenterScroll">
+          <span class="toggle-text">
+            <span>编辑换行自动居中滚动</span>
+            <small>编辑跨行时保持当前行居中，手动点击定位不滚动</small>
+          </span>
+          <span class="switch">
+            <input id="cfgCenterScroll" type="checkbox" checked />
+            <span class="switch-slider"></span>
+          </span>
+        </label>
+      </div>
       <div class="field">
         <label for="cfgToken">GitHub Personal Access Token</label>
         <input id="cfgToken" type="password" placeholder="github_pat_... 或 ghp_..." autocomplete="off" />
@@ -274,7 +292,7 @@
         <input id="cfgFile" type="text" placeholder="draft.md" />
       </div>
       <div class="modal-shortcuts">
-        快捷键：<code>⌘/Ctrl+S</code> 推送 · <code>⌘/Ctrl+Shift+M</code> 循环切换主题 · <code>⌘/Ctrl+Shift+1/2/3/4</code> 直达 VSCode / AI / 明 / 暗
+        快捷键：<code>⌘/Ctrl+S</code> 推送 · <code>⌘/Ctrl+Z</code> / <code>⇧Z</code> 撤回/恢复 · <code>⌘/Ctrl+Shift+M</code> 循环切换主题 · <code>⌘/Ctrl+Shift+1/2/3/4</code> 直达主题
       </div>
       <div class="modal-actions">
         <button class="btn btn-danger" id="btnClearToken">清除 Token</button>

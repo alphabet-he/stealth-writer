@@ -25,6 +25,7 @@ const STORAGE_KEYS = {
   theme: 'sw_theme',
   vscSplit: 'sw_vsc_split',
   aiSplit: 'sw_ai_split',
+  centerScroll: 'sw_center_scroll',
   draftPrefix: 'sw_draft_',
 };
 
@@ -53,6 +54,7 @@ const state = {
   vscSplitFileId: DECOY_CODE_FILES[0].id,
   aiSplitOpen: window.innerWidth >= 1120,
   aiSplitDialogId: DECOY_AI_DIALOGS[0].id,
+  centerScroll: true,
 };
 
 // ============================================================
@@ -107,6 +109,9 @@ function loadConfig() {
 
   const savedAiSplit = localStorage.getItem(STORAGE_KEYS.aiSplit);
   if (savedAiSplit !== null) state.aiSplitOpen = savedAiSplit === '1';
+
+  const savedCenterScroll = localStorage.getItem(STORAGE_KEYS.centerScroll);
+  state.centerScroll = savedCenterScroll === null ? true : savedCenterScroll === '1';
 }
 
 // ============================================================
@@ -143,6 +148,16 @@ function applyTheme(theme) {
   renderSplitPane();
   updateGutter();
   updateStatusUI();
+  syncLastCaretY();
+}
+
+function applyCenterScroll(enabled) {
+  state.centerScroll = !!enabled;
+  localStorage.setItem(STORAGE_KEYS.centerScroll, state.centerScroll ? '1' : '0');
+  document.body.classList.toggle('center-scroll-on', state.centerScroll);
+  const checkbox = $('cfgCenterScroll');
+  if (checkbox) checkbox.checked = state.centerScroll;
+  syncLastCaretY();
 }
 
 function cycleTheme() {
@@ -474,6 +489,7 @@ function toggleVSCodeSplit() {
   localStorage.setItem(STORAGE_KEYS.vscSplit, state.vscSplitOpen ? '1' : '0');
   renderSplitPane();
   renderVSCodeTree();
+  syncLastCaretY();
 }
 
 function toggleAISplit() {
@@ -481,6 +497,7 @@ function toggleAISplit() {
   localStorage.setItem(STORAGE_KEYS.aiSplit, state.aiSplitOpen ? '1' : '0');
   renderSplitPane();
   renderAIThreads();
+  syncLastCaretY();
 }
 
 // ============================================================
@@ -528,6 +545,8 @@ async function pullFile() {
     state.remoteContent = result.content;
     editor.value = result.content;
     state.dirty = false;
+    resetHistory(result.content);
+    lastCaretY = null;
 
     updateGutter();
     updateCursorAndCount();
@@ -612,6 +631,7 @@ function createNewFile() {
 // ============================================================
 function openSettings() {
   $('cfgTheme').value = state.theme;
+  $('cfgCenterScroll').checked = state.centerScroll;
   $('cfgToken').value = state.token;
   $('cfgOwner').value = state.owner;
   $('cfgRepo').value = state.repo;
@@ -627,14 +647,20 @@ $('cfgTheme').addEventListener('change', (e) => {
   applyTheme(e.target.value);
 });
 
+$('cfgCenterScroll').addEventListener('change', (e) => {
+  applyCenterScroll(e.target.checked);
+});
+
 $('btnSaveSettings').addEventListener('click', () => {
   const theme = $('cfgTheme').value;
+  const centerScroll = $('cfgCenterScroll').checked;
   const token = $('cfgToken').value.trim();
   const owner = $('cfgOwner').value.trim() || DEFAULTS.owner;
   const repo = $('cfgRepo').value.trim() || DEFAULTS.repo;
   const file = $('cfgFile').value.trim() || DEFAULTS.file;
 
   applyTheme(theme);
+  applyCenterScroll(centerScroll);
 
   if (!token) {
     closeSettings();
@@ -707,33 +733,325 @@ $('cleanMenuBtn').addEventListener('click', toggleMobileSidebar);
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
 
 // ============================================================
-// EDITOR & KEYBOARD SHORTCUTS
+// TYPEWRITER CENTER SCROLL (Mirror Div Caret Measurement)
 // ============================================================
-editor.addEventListener('input', () => {
+let mirrorDiv = null;
+let lastCaretY = null;
+let centerScrollRaf = null;
+let isComposing = false;
+
+const MIRROR_PROPS = [
+  'boxSizing',
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'fontStyle',
+  'letterSpacing',
+  'wordSpacing',
+  'lineHeight',
+  'textTransform',
+  'textIndent',
+  'paddingTop',
+  'paddingRight',
+  'paddingBottom',
+  'paddingLeft',
+  'borderTopWidth',
+  'borderRightWidth',
+  'borderBottomWidth',
+  'borderLeftWidth',
+  'tabSize',
+];
+
+function getCaretMetrics() {
+  if (!mirrorDiv) {
+    mirrorDiv = document.createElement('div');
+    mirrorDiv.setAttribute('aria-hidden', 'true');
+    Object.assign(mirrorDiv.style, {
+      position: 'fixed',
+      top: '-9999px',
+      left: '-9999px',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+      whiteSpace: 'pre-wrap',
+      wordWrap: 'break-word',
+      overflowWrap: 'break-word',
+      overflow: 'hidden',
+    });
+    document.body.appendChild(mirrorDiv);
+  }
+
+  const style = window.getComputedStyle(editor);
+  for (const prop of MIRROR_PROPS) {
+    mirrorDiv.style[prop] = style[prop];
+  }
+  mirrorDiv.style.width = `${editor.clientWidth}px`;
+
+  const pos = editor.selectionStart || 0;
+  mirrorDiv.textContent = editor.value.slice(0, pos);
+  const marker = document.createElement('span');
+  marker.textContent = '\u200b';
+  mirrorDiv.appendChild(marker);
+
+  const fontSize = parseFloat(style.fontSize) || 16;
+  const lineHeight = parseFloat(style.lineHeight) || fontSize * 1.65;
+  return { top: marker.offsetTop, lineHeight };
+}
+
+function syncLastCaretY() {
+  if (!editor || editor.clientWidth === 0) return;
+  lastCaretY = getCaretMetrics().top;
+}
+
+function scrollCaretToCenter(metrics) {
+  if (!state.centerScroll) return;
+  const { top, lineHeight } = metrics || getCaretMetrics();
+  const targetTop = Math.max(0, top + lineHeight / 2 - editor.clientHeight / 2);
+  if (centerScrollRaf) cancelAnimationFrame(centerScrollRaf);
+  centerScrollRaf = requestAnimationFrame(() => {
+    centerScrollRaf = null;
+    editor.scrollTo({ top: targetTop, behavior: 'smooth' });
+  });
+}
+
+function handleEditLineCenter() {
+  if (isComposing || editor.clientWidth === 0) return;
+  const metrics = getCaretMetrics();
+  const prevY = lastCaretY;
+  lastCaretY = metrics.top;
+  if (state.centerScroll && prevY !== null && Math.abs(metrics.top - prevY) > metrics.lineHeight * 0.4) {
+    scrollCaretToCenter(metrics);
+  }
+}
+
+// ============================================================
+// UNDO / REDO HISTORY STACK
+// ============================================================
+const HISTORY_LIMIT = 200;
+const HISTORY_DEBOUNCE_MS = 450;
+
+const editHistory = {
+  undoStack: [],
+  redoStack: [],
+  current: { value: '', start: 0, end: 0 },
+  lastEditTime: 0,
+  lastEditKind: '',
+  selectionMoved: false,
+  isApplying: false,
+};
+
+function getUndoButtons() {
+  return [$('vscUndoBtn'), $('aiUndoBtn'), $('cleanUndoBtn')].filter(Boolean);
+}
+
+function getRedoButtons() {
+  return [$('vscRedoBtn'), $('aiRedoBtn'), $('cleanRedoBtn')].filter(Boolean);
+}
+
+function updateHistoryButtons() {
+  const canUndo = editHistory.undoStack.length > 0;
+  const canRedo = editHistory.redoStack.length > 0;
+  for (const btn of getUndoButtons()) btn.disabled = !canUndo;
+  for (const btn of getRedoButtons()) btn.disabled = !canRedo;
+}
+
+function resetHistory(value = editor.value) {
+  const start = Math.min(editor.selectionStart || 0, value.length);
+  const end = Math.min(editor.selectionEnd || 0, value.length);
+  editHistory.undoStack = [];
+  editHistory.redoStack = [];
+  editHistory.current = { value, start, end };
+  editHistory.lastEditTime = 0;
+  editHistory.lastEditKind = '';
+  editHistory.selectionMoved = false;
+  updateHistoryButtons();
+}
+
+function syncSelectionTracking() {
+  if (isComposing || editHistory.isApplying) return;
+  if (editor.value !== editHistory.current.value) return;
+  syncLastCaretY();
+  const start = editor.selectionStart || 0;
+  const end = editor.selectionEnd || 0;
+  if (start !== editHistory.current.start || end !== editHistory.current.end) {
+    editHistory.current.start = start;
+    editHistory.current.end = end;
+    editHistory.selectionMoved = true;
+  }
+}
+
+function getEditKind(inputType) {
+  if (!inputType) return 'other';
+  if (inputType.startsWith('delete')) return 'delete';
+  if (inputType.startsWith('insert')) return 'insert';
+  return 'other';
+}
+
+function recordHistory({ inputType = '', forceSplit = false } = {}) {
+  if (editHistory.isApplying || isComposing) return;
+  const value = editor.value;
+  if (value === editHistory.current.value) return;
+
+  const start = editor.selectionStart || 0;
+  const end = editor.selectionEnd || 0;
+  const now = Date.now();
+  const kind = getEditKind(inputType);
+  const lenDiff = Math.abs(value.length - editHistory.current.value.length);
+
+  const isBreakInput =
+    inputType === 'insertLineBreak' ||
+    inputType === 'insertParagraph' ||
+    inputType === 'insertFromPaste' ||
+    inputType === 'insertFromDrop' ||
+    inputType === 'deleteByCut';
+
+  const shouldSplit =
+    forceSplit ||
+    isBreakInput ||
+    editHistory.undoStack.length === 0 ||
+    editHistory.selectionMoved ||
+    now - editHistory.lastEditTime > HISTORY_DEBOUNCE_MS ||
+    (kind !== 'other' && editHistory.lastEditKind && kind !== editHistory.lastEditKind) ||
+    lenDiff > 2;
+
+  if (shouldSplit) {
+    editHistory.undoStack.push({ ...editHistory.current });
+    if (editHistory.undoStack.length > HISTORY_LIMIT) {
+      editHistory.undoStack.shift();
+    }
+  }
+
+  editHistory.redoStack = [];
+  editHistory.current = { value, start, end };
+  editHistory.lastEditTime = isBreakInput || forceSplit ? 0 : now;
+  editHistory.lastEditKind = kind;
+  editHistory.selectionMoved = false;
+  updateHistoryButtons();
+}
+
+function applyHistorySnapshot(snapshot) {
+  editHistory.isApplying = true;
+  editor.value = snapshot.value;
+  if (document.activeElement !== editor) {
+    editor.focus({ preventScroll: true });
+  }
+  editor.setSelectionRange(snapshot.start, snapshot.end);
+
   state.dirty = editor.value !== state.remoteContent;
   localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
   updateGutter();
   updateCursorAndCount();
   updateStatusUI();
+  updateHistoryButtons();
+  handleEditLineCenter();
+  editHistory.isApplying = false;
+}
+
+function performUndo() {
+  if (editHistory.undoStack.length === 0) return;
+  editHistory.redoStack.push({ ...editHistory.current });
+  const prev = editHistory.undoStack.pop();
+  editHistory.current = { ...prev };
+  editHistory.lastEditTime = 0;
+  editHistory.selectionMoved = false;
+  applyHistorySnapshot(prev);
+}
+
+function performRedo() {
+  if (editHistory.redoStack.length === 0) return;
+  editHistory.undoStack.push({ ...editHistory.current });
+  const next = editHistory.redoStack.pop();
+  editHistory.current = { ...next };
+  editHistory.lastEditTime = 0;
+  editHistory.selectionMoved = false;
+  applyHistorySnapshot(next);
+}
+
+// ============================================================
+// EDITOR & KEYBOARD SHORTCUTS
+// ============================================================
+editor.addEventListener('compositionstart', () => {
+  isComposing = true;
+});
+
+editor.addEventListener('compositionend', () => {
+  isComposing = false;
+  state.dirty = editor.value !== state.remoteContent;
+  localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
+  recordHistory({ forceSplit: true });
+  updateGutter();
+  updateCursorAndCount();
+  updateStatusUI();
+  handleEditLineCenter();
+});
+
+editor.addEventListener('input', (e) => {
+  if (editHistory.isApplying) return;
+  state.dirty = editor.value !== state.remoteContent;
+  localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
+  recordHistory({ inputType: e.inputType || '' });
+  updateGutter();
+  updateCursorAndCount();
+  updateStatusUI();
+  handleEditLineCenter();
 });
 
 editor.addEventListener('scroll', () => {
   gutter.scrollTop = editor.scrollTop;
 });
 
-editor.addEventListener('click', updateCursorAndCount);
-editor.addEventListener('keyup', updateCursorAndCount);
+editor.addEventListener('focus', () => {
+  updateCursorAndCount();
+  syncSelectionTracking();
+});
+editor.addEventListener('click', () => {
+  updateCursorAndCount();
+  syncSelectionTracking();
+});
+editor.addEventListener('mouseup', syncSelectionTracking);
+editor.addEventListener('keyup', () => {
+  updateCursorAndCount();
+  syncSelectionTracking();
+});
+document.addEventListener('selectionchange', () => {
+  if (document.activeElement === editor) {
+    updateCursorAndCount();
+    syncSelectionTracking();
+  }
+});
 
 editor.addEventListener('keydown', (e) => {
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && !e.altKey) {
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      performUndo();
+      return;
+    }
+    if ((key === 'z' && e.shiftKey) || (e.ctrlKey && !e.metaKey && key === 'y')) {
+      e.preventDefault();
+      performRedo();
+      return;
+    }
+  }
+
   if (e.key === 'Tab') {
     e.preventDefault();
     const start = editor.selectionStart;
     const end = editor.selectionEnd;
     editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
     editor.selectionStart = editor.selectionEnd = start + 2;
-    editor.dispatchEvent(new Event('input'));
+    state.dirty = editor.value !== state.remoteContent;
+    localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
+    recordHistory({ forceSplit: true });
+    updateGutter();
+    updateCursorAndCount();
+    updateStatusUI();
+    handleEditLineCenter();
   }
 });
+
+window.addEventListener('resize', syncLastCaretY);
 
 // Global shortcuts:
 // Cmd/Ctrl+S: Push
@@ -774,6 +1092,16 @@ $('vscSyncStatus').addEventListener('click', () => (state.conflict ? pullFile() 
 $('aiStatusBtn').addEventListener('click', () => (state.conflict ? pullFile() : pushFile()));
 $('cleanStatusBtn').addEventListener('click', () => (state.conflict ? pullFile() : pushFile()));
 
+// Undo / Redo buttons (preserve editor focus on click)
+for (const btn of getUndoButtons()) {
+  btn.addEventListener('mousedown', (e) => e.preventDefault());
+  btn.addEventListener('click', performUndo);
+}
+for (const btn of getRedoButtons()) {
+  btn.addEventListener('mousedown', (e) => e.preventDefault());
+  btn.addEventListener('click', performRedo);
+}
+
 // Split window toggles
 $('vscSplitToggleBtn').addEventListener('click', toggleVSCodeSplit);
 $('vscSplitCloseBtn').addEventListener('click', toggleVSCodeSplit);
@@ -807,6 +1135,8 @@ window.addEventListener('beforeunload', (e) => {
 // ============================================================
 loadConfig();
 applyTheme(state.theme);
+applyCenterScroll(state.centerScroll);
+resetHistory(editor.value);
 updateGutter();
 updateCursorAndCount();
 updateStatusUI('Idle');
