@@ -9,13 +9,13 @@ body.theme-vscode {
 
 /* Titlebar */
 .vsc-titlebar {
-  height: 30px;
+  height: calc(30px + var(--safe-top));
   background: #323233;
   border-bottom: 1px solid #252526;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: var(--safe-top) 12px 0;
   font-size: 12px;
   color: #cccccc;
   user-select: none;
@@ -377,13 +377,20 @@ body.theme-vscode .split-pane {
 .status-item.clickable:hover { background: rgba(255, 255, 255, 0.16); }
 
 @media (max-width: 768px) {
+  body.theme-vscode .sidebar {
+    padding-top: var(--safe-top);
+  }
   .vsc-activitybar,
   .vsc-traffic,
   .vsc-breadcrumb,
   .gutter {
     display: none !important;
   }
-  .vsc-titlebar { height: 40px; padding: 0 10px; }
+  .vsc-titlebar {
+    height: calc(40px + var(--safe-top));
+    padding-left: 10px;
+    padding-right: 10px;
+  }
   .vsc-title-center { padding: 3px 12px; font-size: 12px; }
   body.theme-vscode #editor {
     font-size: 16px;

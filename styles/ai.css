@@ -12,7 +12,7 @@ body.theme-ai .sidebar {
   background: #171717;
   width: 250px;
   border-right: 1px solid #2b2b2b;
-  padding: 10px;
+  padding: calc(10px + var(--safe-top)) 10px 10px;
 }
 .ai-side-top {
   display: flex;
@@ -112,8 +112,8 @@ body.theme-ai .file-list {
 
 /* Top Header */
 .ai-header {
-  height: 50px;
-  padding: 0 16px;
+  height: calc(50px + var(--safe-top));
+  padding: var(--safe-top) 16px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;

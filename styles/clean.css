@@ -41,7 +41,7 @@ body.theme-clean .sidebar {
   width: 240px;
   background: var(--clean-surface);
   border-right: 1px solid var(--clean-border);
-  padding: 14px 10px;
+  padding: calc(14px + var(--safe-top)) 10px 14px;
   position: fixed;
   top: 0;
   bottom: 0;
@@ -96,11 +96,11 @@ body.theme-clean .sidebar-overlay.open {
 
 /* Minimal Centered Topbar */
 .clean-header {
-  height: 52px;
+  height: calc(52px + var(--safe-top));
   width: 100%;
   max-width: 780px;
   margin: 0 auto;
-  padding: 0 20px;
+  padding: var(--safe-top) 20px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -196,7 +196,7 @@ body.theme-clean #editor::placeholder {
 }
 
 @media (max-width: 768px) {
-  .clean-header { padding: 0 12px; }
+  .clean-header { padding-left: 12px; padding-right: 12px; }
   body.theme-clean #editorShell { padding: 4px 18px 0; }
   body.theme-clean #editor { font-size: 16px; line-height: 1.85; }
   .clean-footer { padding: 0 18px env(safe-area-inset-bottom, 0px); }
