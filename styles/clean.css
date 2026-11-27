@@ -17,6 +17,8 @@ body.theme-light {
   --clean-muted: #6e7781;
   --clean-accent: #0969da;
   --clean-hover: rgba(0, 0, 0, 0.06);
+  --sb-thumb: rgba(0, 0, 0, 0.12);
+  --sb-thumb-hover: rgba(0, 0, 0, 0.28);
 }
 
 body.theme-dark {
@@ -29,6 +31,8 @@ body.theme-dark {
   --clean-muted: #8b8b96;
   --clean-accent: #60a5fa;
   --clean-hover: rgba(255, 255, 255, 0.08);
+  --sb-thumb: rgba(255, 255, 255, 0.14);
+  --sb-thumb-hover: rgba(255, 255, 255, 0.30);
 }
 
 /* Hide split pane in clean themes */
@@ -171,7 +175,7 @@ body.theme-clean #editor {
   line-height: 1.9;
   color: var(--clean-text);
   caret-color: var(--clean-accent);
-  padding: 16px 0 80px;
+  padding: 16px 12px 80px 0;
 }
 body.theme-clean #editor::placeholder {
   color: var(--clean-muted);
