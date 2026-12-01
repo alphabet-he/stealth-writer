@@ -400,7 +400,7 @@ function renderAIThreads() {
     `;
   }
 
-  html += `<div class="ai-side-label">Previous 7 Days (可分屏查看)</div>`;
+  html += `<div class="ai-side-label">Previous 7 Days</div>`;
   for (const dlg of DECOY_AI_DIALOGS) {
     const splitActive = state.aiSplitOpen && state.aiSplitDialogId === dlg.id ? 'split-active' : '';
     html += `
