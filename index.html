@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Writer" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -90,8 +90,8 @@
 
         <!-- Clean Sidebar Header -->
         <div class="clean-side-head clean-only">
-          <span>文稿列表</span>
-          <button class="clean-btn" id="cleanNewFileBtn" title="新建文档">＋ 新建</button>
+          <span>Files</span>
+          <button class="clean-btn" id="cleanNewFileBtn" title="New file">＋ New</button>
         </div>
 
         <!-- Dynamic File Tree / Thread List -->
@@ -111,34 +111,34 @@
         <!-- CLEAN THEME TOPBAR (With Light/Dark Toggle Button) -->
         <header class="clean-header clean-only">
           <div class="clean-header-left">
-            <button class="clean-btn" id="cleanMenuBtn" title="文稿列表">☰</button>
+            <button class="clean-btn" id="cleanMenuBtn" title="Files" aria-label="Files">☰</button>
             <span class="clean-filename" id="cleanFileName">draft.md</span>
           </div>
           <div class="clean-header-right">
-            <button class="clean-btn undo-btn" id="cleanUndoBtn" title="撤回 (Cmd+Z)" disabled>↶</button>
-            <button class="clean-btn redo-btn" id="cleanRedoBtn" title="恢复 (Cmd+Shift+Z)" disabled>↷</button>
-            <button class="clean-btn" id="cleanPullBtn" title="拉取最新">↻</button>
-            <button class="clean-btn" id="cleanStatusBtn" title="点击推送 (Cmd+S)">✓ 已同步</button>
-            <button class="clean-btn" id="cleanThemeToggle" title="切换明/暗背景">☀ 明亮</button>
-            <button class="clean-btn" id="cleanSettingsBtn" title="设置与切换摸鱼模式">⚙</button>
+            <button class="clean-btn undo-btn" id="cleanUndoBtn" title="Undo (Cmd+Z)" aria-label="Undo" disabled>↶</button>
+            <button class="clean-btn redo-btn" id="cleanRedoBtn" title="Redo (Cmd+Shift+Z)" aria-label="Redo" disabled>↷</button>
+            <button class="clean-btn" id="cleanPullBtn" title="Pull latest" aria-label="Pull latest">↻</button>
+            <button class="clean-btn" id="cleanStatusBtn" title="Push (Cmd+S)">✓ synced</button>
+            <button class="clean-btn" id="cleanThemeToggle" title="Toggle theme" aria-label="Toggle theme">☀</button>
+            <button class="clean-btn" id="cleanSettingsBtn" title="Settings" aria-label="Settings">⚙</button>
           </div>
         </header>
 
         <!-- AI AGENT TOPBAR (With Split Toggle, NO Theme Toggle) -->
         <header class="ai-header ai-only">
           <div class="ai-header-left">
-            <button class="mobile-menu-btn" id="aiMenuBtn" title="对话列表">☰</button>
+            <button class="mobile-menu-btn" id="aiMenuBtn" title="Threads">☰</button>
             <div class="ai-model-pill">
               <span>Coding Agent 4</span>
               <span class="ai-model-tag" id="aiHeaderFile">draft.md</span>
             </div>
           </div>
           <div class="ai-header-right">
-            <button class="ai-pill-btn undo-btn" id="aiUndoBtn" title="撤回 (Cmd+Z)" disabled>↶</button>
-            <button class="ai-pill-btn redo-btn" id="aiRedoBtn" title="恢复 (Cmd+Shift+Z)" disabled>↷</button>
-            <button class="ai-pill-btn hide-mobile" id="aiSplitToggleBtn" title="分屏展示参考对话">◫ Split</button>
-            <button class="ai-pill-btn" id="aiPullBtn" title="拉取最新">↻ 拉取</button>
-            <button class="ai-pill-btn" id="aiStatusBtn" title="点击推送到 GitHub (Cmd+S)">✓ Synced</button>
+            <button class="ai-pill-btn undo-btn" id="aiUndoBtn" title="Undo (Cmd+Z)" disabled>↶</button>
+            <button class="ai-pill-btn redo-btn" id="aiRedoBtn" title="Redo (Cmd+Shift+Z)" disabled>↷</button>
+            <button class="ai-pill-btn hide-mobile" id="aiSplitToggleBtn" title="Split reference thread">◫ Split</button>
+            <button class="ai-pill-btn" id="aiPullBtn" title="Pull latest">↻ Pull</button>
+            <button class="ai-pill-btn" id="aiStatusBtn" title="Push to GitHub (Cmd+S)">✓ synced</button>
           </div>
         </header>
 
@@ -197,7 +197,7 @@
                 <div class="ai-composer">
                   <div class="ai-fake-input">Ask follow-up or press ⌘S to commit revision...</div>
                   <div class="ai-composer-actions">
-                    <span class="ai-char-count" id="aiCharCount">0 字</span>
+                    <span class="ai-char-count" id="aiCharCount">0 chars</span>
                     <button class="ai-send-btn" id="aiPushBtn">↑ Push (⌘S)</button>
                   </div>
                 </div>
@@ -206,8 +206,8 @@
 
             <!-- Clean Theme Subtle Footer -->
             <footer class="clean-footer clean-only">
-              <span id="cleanCharCount">0 字</span>
-              <span>⌘S 推送 · ⌘⇧M 切换模式</span>
+              <span id="cleanCharCount">0 chars</span>
+              <span class="hide-mobile">⌘S Push · ⌘⇧M Theme</span>
             </footer>
           </section>
 
@@ -273,8 +273,8 @@
       <div class="field field-toggle">
         <label class="toggle-row" for="cfgCenterScroll">
           <span class="toggle-text">
-            <span>编辑换行自动居中滚动</span>
-            <small>编辑跨行时保持当前行居中，手动点击定位不滚动</small>
+            <span>编辑换行自动居中偏上滚动</span>
+            <small>编辑跨行时保持当前行居中偏上，手动点击定位不滚动</small>
           </span>
           <span class="switch">
             <input id="cfgCenterScroll" type="checkbox" checked />

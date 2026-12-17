@@ -50,10 +50,8 @@ body.theme-light {
   background: transparent;
 }
 
-@media (display-mode: standalone) {
-  :root {
-    --safe-top: max(env(safe-area-inset-top, 0px), 44px);
-  }
+html.ios-standalone {
+  --safe-top: max(env(safe-area-inset-top, 0px), 44px);
 }
 
 * {

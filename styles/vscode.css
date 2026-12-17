@@ -9,13 +9,14 @@ body.theme-vscode {
 
 /* Titlebar */
 .vsc-titlebar {
-  height: calc(30px + var(--safe-top));
+  height: auto;
+  min-height: calc(30px + var(--safe-top));
   background: #323233;
   border-bottom: 1px solid #252526;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--safe-top) 12px 0;
+  padding: calc(var(--safe-top) + 3px) 12px 3px;
   font-size: 12px;
   color: #cccccc;
   user-select: none;
@@ -399,9 +400,9 @@ body.theme-vscode .split-pane {
     display: none !important;
   }
   .vsc-titlebar {
-    height: calc(40px + var(--safe-top));
-    padding-left: 10px;
-    padding-right: 10px;
+    height: auto;
+    min-height: calc(36px + var(--safe-top));
+    padding: calc(var(--safe-top) + 4px) 10px 4px;
   }
   .vsc-title-center { padding: 3px 12px; font-size: 12px; }
   body.theme-vscode #editor {
@@ -417,5 +418,5 @@ body.theme-vscode .split-pane {
 
 body.theme-vscode.center-scroll-on #editor,
 body.theme-vscode.center-scroll-on .gutter {
-  padding-bottom: 50vh;
+  padding-bottom: 68vh;
 }

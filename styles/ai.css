@@ -112,11 +112,12 @@ body.theme-ai .file-list {
 
 /* Top Header */
 .ai-header {
-  height: calc(50px + var(--safe-top));
-  padding: var(--safe-top) 16px 0;
+  height: auto;
+  padding: calc(var(--safe-top) + 8px) 16px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   border-bottom: 1px solid #2c2c2c;
   flex-shrink: 0;
   user-select: none;
@@ -157,6 +158,8 @@ body.theme-ai .file-list {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .ai-pill-btn:hover { background: #383838; color: #fff; }
 .ai-pill-btn.active { background: #3b4252; color: #fff; }
@@ -410,6 +413,15 @@ body.theme-ai .split-pane {
 }
 
 @media (max-width: 768px) {
+  .ai-header {
+    padding: calc(var(--safe-top) + 5px) 10px 5px;
+  }
+  .ai-header-right {
+    gap: 4px;
+  }
+  .ai-pill-btn {
+    padding: 5px 8px;
+  }
   .ai-user-msg,
   .ai-thinking,
   .ai-avatar,
@@ -426,7 +438,7 @@ body.theme-ai .split-pane {
 }
 
 body.theme-ai.center-scroll-on #editor {
-  padding-bottom: 50vh;
+  padding-bottom: 68vh;
 }
 body.theme-ai .undo-btn:disabled:hover,
 body.theme-ai .redo-btn:disabled:hover {

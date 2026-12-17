@@ -156,10 +156,12 @@ function applyTheme(theme) {
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = themeColors[state.theme];
 
-  // Update clean light/dark toggle button icon & label
+  // Update clean light/dark toggle button icon only
   const cleanToggle = $('cleanThemeToggle');
   if (cleanToggle) {
-    cleanToggle.textContent = state.theme === 'light' ? '☾ 暗色' : '☀ 明亮';
+    cleanToggle.textContent = state.theme === 'light' ? '☾' : '☀';
+    cleanToggle.title = state.theme === 'light' ? 'Dark theme' : 'Light theme';
+    cleanToggle.setAttribute('aria-label', cleanToggle.title);
   }
 
   closeMobileSidebar();
@@ -232,8 +234,8 @@ function updateCursorAndCount() {
   const text = editor.value;
   const chars = text.replace(/\s/g, '').length;
   $('vscCharCount').textContent = `${chars} chars`;
-  $('aiCharCount').textContent = `${chars} 字`;
-  $('cleanCharCount').textContent = `${chars} 字`;
+  $('aiCharCount').textContent = `${chars} chars`;
+  $('cleanCharCount').textContent = `${chars} chars`;
 
   const pos = editor.selectionStart || 0;
   const before = text.slice(0, pos).split('\n');
@@ -267,26 +269,20 @@ function updateStatusUI(customText) {
   cleanStatusBtn.classList.toggle('dirty', dirty && !state.conflict);
   cleanStatusBtn.classList.toggle('error', state.conflict);
 
-  let label;
-  let cnLabel;
+  let statusText;
   if (customText) {
-    label = customText;
-    cnLabel = customText;
+    statusText = customText;
   } else if (state.conflict) {
-    label = '⚠ Conflict (点击拉取)';
-    cnLabel = '⚠ 冲突 · 点击拉取';
+    statusText = '⚠ conflict';
   } else if (dirty) {
-    label = '● Unsaved (⌘S)';
-    cnLabel = '● 未保存 (⌘S)';
+    statusText = '● unsynced';
   } else {
-    const now = new Date().toTimeString().slice(0, 5);
-    label = `✓ Synced ${now}`;
-    cnLabel = `✓ 已同步 ${now}`;
+    statusText = '✓ synced';
   }
 
-  $('vscSyncStatus').textContent = label;
-  aiStatusBtn.textContent = cnLabel;
-  cleanStatusBtn.textContent = cnLabel;
+  $('vscSyncStatus').textContent = statusText;
+  aiStatusBtn.textContent = statusText;
+  cleanStatusBtn.textContent = statusText;
 
   if (state.theme === 'vscode') {
     document.title = `${dirty ? '● ' : ''}${state.file} — ${state.repo} — Visual Studio Code`;
@@ -580,7 +576,7 @@ async function pullFile() {
   if (state.busy) return;
   state.busy = true;
   state.conflict = false;
-  updateStatusUI('Pulling...');
+  updateStatusUI('pulling...');
 
   try {
     const result = await getRepoFile({
@@ -605,7 +601,7 @@ async function pullFile() {
     renderFileList();
 
     if (result.notFound) {
-      updateStatusUI('New file (⌘S 创建)');
+      updateStatusUI('● unsynced');
       showToast(`新文件 ${state.file}，按 ⌘S 推送创建`);
     } else {
       localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, result.content);
@@ -613,7 +609,7 @@ async function pullFile() {
       showToast(`已拉取最新 ${state.file}`, 1500);
     }
   } catch (err) {
-    updateStatusUI('Pull Failed');
+    updateStatusUI('pull failed');
     showToast(err.message || '拉取失败，请检查网络或 Token', 3500);
   } finally {
     state.busy = false;
@@ -627,7 +623,7 @@ async function pushFile() {
   }
   if (state.busy) return;
   state.busy = true;
-  updateStatusUI('Pushing...');
+  updateStatusUI('pushing...');
 
   try {
     const content = editor.value;
@@ -660,7 +656,7 @@ async function pushFile() {
       fetchFileList();
     }
   } catch (err) {
-    updateStatusUI('Push Failed');
+    updateStatusUI('push failed');
     showToast(err.message || '推送失败', 3500);
   } finally {
     state.busy = false;
@@ -869,12 +865,29 @@ function syncLastCaretY() {
   if (metrics) lastCaretY = metrics.top;
 }
 
+// Anchor ratio from the top of the visible editor area (upper-middle, keeps comfortable space above mobile IME)
+const TYPEWRITER_ANCHOR_RATIO = 0.35;
+
+function getVisibleEditorHeight(targetEl) {
+  const rect = targetEl.getBoundingClientRect();
+  const vv = window.visualViewport;
+  if (vv) {
+    const visibleBottom = vv.offsetTop + vv.height;
+    const visibleHeight = visibleBottom - rect.top;
+    if (visibleHeight > 80) {
+      return Math.min(targetEl.clientHeight, visibleHeight);
+    }
+  }
+  return targetEl.clientHeight;
+}
+
 function scrollCaretToCenter(metrics) {
   if (!state.centerScroll) return;
   const resolved = metrics || getActiveCaretMetrics();
   if (!resolved) return;
   const targetEl = isProseActive() ? proseEditor : editor;
-  const targetTop = Math.max(0, resolved.top + resolved.lineHeight / 2 - targetEl.clientHeight / 2);
+  const visibleHeight = getVisibleEditorHeight(targetEl);
+  const targetTop = Math.max(0, resolved.top + resolved.lineHeight / 2 - visibleHeight * TYPEWRITER_ANCHOR_RATIO);
   if (centerScrollRaf) cancelAnimationFrame(centerScrollRaf);
   centerScrollRaf = requestAnimationFrame(() => {
     centerScrollRaf = null;
@@ -1249,6 +1262,9 @@ editor.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', syncLastCaretY);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncLastCaretY);
+}
 
 // Global shortcuts:
 // Cmd/Ctrl+S: Push
@@ -1330,6 +1346,16 @@ window.addEventListener('beforeunload', (e) => {
 // ============================================================
 // BOOTSTRAP
 // ============================================================
+const isAppleMobile =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (
+  window.navigator.standalone === true ||
+  (isAppleMobile && window.matchMedia('(display-mode: standalone)').matches)
+) {
+  document.documentElement.classList.add('ios-standalone');
+}
+
 loadConfig();
 applyTheme(state.theme);
 applyCenterScroll(state.centerScroll);
@@ -1337,7 +1363,7 @@ syncEditorViewMode({ preserveHistory: true });
 resetHistory(editor.value);
 updateGutter();
 updateCursorAndCount();
-updateStatusUI('Idle');
+updateStatusUI('idle');
 
 if (state.token) {
   fetchFileList();

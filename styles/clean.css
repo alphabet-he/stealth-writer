@@ -100,32 +100,44 @@ body.theme-clean .sidebar-overlay.open {
 
 /* Minimal Centered Topbar */
 .clean-header {
-  height: calc(52px + var(--safe-top));
+  height: auto;
   width: 100%;
   max-width: 780px;
   margin: 0 auto;
-  padding: var(--safe-top) 20px 0;
+  padding: calc(var(--safe-top) + 6px) 20px 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   flex-shrink: 0;
   user-select: none;
 }
-.clean-header-left,
-.clean-header-right {
+.clean-header-left {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.clean-header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .clean-btn {
-  padding: 6px 10px;
+  padding: 5px 9px;
   border-radius: 7px;
   font-size: 13px;
+  line-height: 1.2;
   color: var(--clean-muted);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.15s, color 0.15s;
 }
 .clean-btn:hover {
@@ -236,17 +248,28 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
 }
 
 @media (max-width: 768px) {
-  .clean-header { padding-left: 12px; padding-right: 12px; }
-  body.theme-clean #editorShell { padding: 4px 18px 0; }
-  body.theme-clean #editor { font-size: 16px; line-height: 1.85; }
+  .clean-header {
+    padding: calc(var(--safe-top) + 4px) 10px 4px;
+    gap: 4px;
+  }
+  .clean-header-left { gap: 4px; }
+  .clean-header-right { gap: 2px; }
+  .clean-btn { padding: 5px 6px; font-size: 13px; }
+  .clean-filename { max-width: none; }
+  body.theme-clean #editorShell { padding: 2px 18px 0; }
+  body.theme-clean #editor { font-size: 16px; line-height: 1.85; padding-top: 10px; }
   body.theme-clean.prose-mode-active #proseEditor {
     --prose-lh: 1.85;
     font-size: 16px;
+    padding-top: 10px;
+  }
+  body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
+    top: 10px;
   }
   .clean-footer { padding: 0 18px env(safe-area-inset-bottom, 0px); }
 }
 
 body.theme-clean.center-scroll-on #editor,
 body.theme-clean.prose-mode-active.center-scroll-on #proseEditor {
-  padding-bottom: 50vh;
+  padding-bottom: 68vh;
 }
