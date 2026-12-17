@@ -129,8 +129,73 @@ function loadConfig() {
   state.proseMode = savedProseMode === '1';
 }
 
+function isCleanTheme() {
+  return state.theme === 'light' || state.theme === 'dark';
+}
+
 function isProseActive() {
-  return state.proseMode && (state.theme === 'light' || state.theme === 'dark');
+  return state.proseMode && isCleanTheme();
+}
+
+// ============================================================
+// MOBILE CLEAN HEADER AUTO-HIDE (Typing hide, dot/keyboard-dismiss reveal)
+// ============================================================
+const mobileMediaQuery = window.matchMedia('(max-width: 768px)');
+let mobileHeaderHidden = false;
+let mobileLastWidth = window.innerWidth;
+let mobileBaselineViewportHeight = Math.max(
+  window.innerHeight,
+  window.visualViewport ? window.visualViewport.height : 0
+);
+let mobileKeyboardOpen = false;
+
+function isMobileCleanMode() {
+  return mobileMediaQuery.matches && isCleanTheme();
+}
+
+function setMobileHeaderHidden(hidden) {
+  const next = !!hidden && isMobileCleanMode();
+  if (mobileHeaderHidden === next) return;
+  mobileHeaderHidden = next;
+  document.body.classList.toggle('mobile-header-hidden', mobileHeaderHidden);
+}
+
+function hideMobileHeaderOnTyping() {
+  if (!isMobileCleanMode()) return;
+  setMobileHeaderHidden(true);
+}
+
+function handleMobileViewportChange() {
+  const currentWidth = window.innerWidth;
+  const currentHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+  // Reset baseline on orientation/width change
+  if (Math.abs(currentWidth - mobileLastWidth) > 40) {
+    mobileLastWidth = currentWidth;
+    mobileBaselineViewportHeight = currentHeight;
+    mobileKeyboardOpen = false;
+    if (!isMobileCleanMode()) {
+      setMobileHeaderHidden(false);
+    }
+    return;
+  }
+
+  if (currentHeight > mobileBaselineViewportHeight) {
+    mobileBaselineViewportHeight = currentHeight;
+  }
+
+  const keyboardDelta = mobileBaselineViewportHeight - currentHeight;
+  const nowOpen = keyboardDelta > 120;
+
+  if (mobileKeyboardOpen && !nowOpen) {
+    // Soft keyboard was dismissed -> restore header automatically
+    setMobileHeaderHidden(false);
+  }
+  mobileKeyboardOpen = nowOpen;
+
+  if (!isMobileCleanMode()) {
+    setMobileHeaderHidden(false);
+  }
 }
 
 // ============================================================
@@ -165,6 +230,7 @@ function applyTheme(theme) {
   }
 
   closeMobileSidebar();
+  if (!isCleanTheme()) setMobileHeaderHidden(false);
   renderFileList();
   renderSplitPane();
   syncEditorViewMode();
@@ -268,6 +334,12 @@ function updateStatusUI(customText) {
   const cleanStatusBtn = $('cleanStatusBtn');
   cleanStatusBtn.classList.toggle('dirty', dirty && !state.conflict);
   cleanStatusBtn.classList.toggle('error', state.conflict);
+
+  const cleanRevealBtn = $('cleanHeaderRevealBtn');
+  if (cleanRevealBtn) {
+    cleanRevealBtn.classList.toggle('dirty', dirty && !state.conflict);
+    cleanRevealBtn.classList.toggle('error', state.conflict);
+  }
 
   let statusText;
   if (customText) {
@@ -678,6 +750,7 @@ function createNewFile() {
 // SETTINGS MODAL
 // ============================================================
 function openSettings() {
+  setMobileHeaderHidden(false);
   $('cfgTheme').value = state.theme;
   $('cfgCenterScroll').checked = state.centerScroll;
   $('cfgProseMode').checked = state.proseMode;
@@ -774,6 +847,7 @@ settingsModal.addEventListener('click', (e) => {
 // MOBILE / CLEAN DRAWER
 // ============================================================
 function toggleMobileSidebar() {
+  setMobileHeaderHidden(false);
   sidebar.classList.toggle('open');
   sidebarOverlay.classList.toggle('open');
 }
@@ -865,8 +939,9 @@ function syncLastCaretY() {
   if (metrics) lastCaretY = metrics.top;
 }
 
-// Anchor ratio from the top of the visible editor area (upper-middle, keeps comfortable space above mobile IME)
-const TYPEWRITER_ANCHOR_RATIO = 0.35;
+// Anchor ratio from top of visible editor area (45% for Clean themes, 50% for VSCode/AI)
+const CLEAN_SCROLL_ANCHOR_RATIO = 0.45;
+const DEFAULT_SCROLL_ANCHOR_RATIO = 0.5;
 
 function getVisibleEditorHeight(targetEl) {
   const rect = targetEl.getBoundingClientRect();
@@ -887,7 +962,8 @@ function scrollCaretToCenter(metrics) {
   if (!resolved) return;
   const targetEl = isProseActive() ? proseEditor : editor;
   const visibleHeight = getVisibleEditorHeight(targetEl);
-  const targetTop = Math.max(0, resolved.top + resolved.lineHeight / 2 - visibleHeight * TYPEWRITER_ANCHOR_RATIO);
+  const anchorRatio = isCleanTheme() ? CLEAN_SCROLL_ANCHOR_RATIO : DEFAULT_SCROLL_ANCHOR_RATIO;
+  const targetTop = Math.max(0, resolved.top + resolved.lineHeight / 2 - visibleHeight * anchorRatio);
   if (centerScrollRaf) cancelAnimationFrame(centerScrollRaf);
   centerScrollRaf = requestAnimationFrame(() => {
     centerScrollRaf = null;
@@ -1110,6 +1186,7 @@ function performRedo() {
 // ============================================================
 editor.addEventListener('compositionstart', () => {
   isComposing = true;
+  hideMobileHeaderOnTyping();
 });
 
 editor.addEventListener('compositionend', () => {
@@ -1125,6 +1202,7 @@ editor.addEventListener('compositionend', () => {
 
 editor.addEventListener('input', (e) => {
   if (editHistory.isApplying) return;
+  hideMobileHeaderOnTyping();
   state.dirty = editor.value !== state.remoteContent;
   localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, editor.value);
   recordHistory({ inputType: e.inputType || '' });
@@ -1132,6 +1210,10 @@ editor.addEventListener('input', (e) => {
   updateCursorAndCount();
   updateStatusUI();
   handleEditLineCenter();
+});
+
+editor.addEventListener('blur', () => {
+  setMobileHeaderHidden(false);
 });
 
 editor.addEventListener('scroll', () => {
@@ -1174,6 +1256,7 @@ function syncFromProse({ inputType = '', forceSplit = false } = {}) {
 
 proseEditor.addEventListener('compositionstart', () => {
   isComposing = true;
+  hideMobileHeaderOnTyping();
 });
 
 proseEditor.addEventListener('compositionend', () => {
@@ -1183,7 +1266,12 @@ proseEditor.addEventListener('compositionend', () => {
 
 proseEditor.addEventListener('input', (e) => {
   if (editHistory.isApplying || isComposing) return;
+  hideMobileHeaderOnTyping();
   syncFromProse({ inputType: e.inputType || '' });
+});
+
+proseEditor.addEventListener('blur', () => {
+  setMobileHeaderHidden(false);
 });
 
 proseEditor.addEventListener('paste', (e) => {
@@ -1261,9 +1349,15 @@ editor.addEventListener('keydown', (e) => {
   }
 });
 
-window.addEventListener('resize', syncLastCaretY);
+window.addEventListener('resize', () => {
+  handleMobileViewportChange();
+  syncLastCaretY();
+});
 if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', syncLastCaretY);
+  window.visualViewport.addEventListener('resize', () => {
+    handleMobileViewportChange();
+    syncLastCaretY();
+  });
 }
 
 // Global shortcuts:
@@ -1325,6 +1419,13 @@ $('aiSplitCloseBtn').addEventListener('click', toggleAISplit);
 $('cleanThemeToggle').addEventListener('click', () => {
   applyTheme(state.theme === 'light' ? 'dark' : 'light');
 });
+
+// Mobile Clean header floating reveal dot (preserve editor focus on tap)
+const cleanHeaderRevealBtn = $('cleanHeaderRevealBtn');
+if (cleanHeaderRevealBtn) {
+  cleanHeaderRevealBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  cleanHeaderRevealBtn.addEventListener('click', () => setMobileHeaderHidden(false));
+}
 
 // Settings & New File
 $('actSettingsBtn').addEventListener('click', openSettings);

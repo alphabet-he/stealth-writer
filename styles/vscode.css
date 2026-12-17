@@ -418,5 +418,5 @@ body.theme-vscode .split-pane {
 
 body.theme-vscode.center-scroll-on #editor,
 body.theme-vscode.center-scroll-on .gutter {
-  padding-bottom: 68vh;
+  padding-bottom: 50vh;
 }

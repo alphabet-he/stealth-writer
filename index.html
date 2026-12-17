@@ -11,10 +11,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
   <title>workspace — Visual Studio Code</title>
-  <link rel="stylesheet" href="./styles/base.css" />
-  <link rel="stylesheet" href="./styles/vscode.css" />
-  <link rel="stylesheet" href="./styles/ai.css" />
-  <link rel="stylesheet" href="./styles/clean.css" />
+  <link rel="stylesheet" href="./styles/base.css?v=20261216" />
+  <link rel="stylesheet" href="./styles/vscode.css?v=20261216" />
+  <link rel="stylesheet" href="./styles/ai.css?v=20261216" />
+  <link rel="stylesheet" href="./styles/clean.css?v=20261216" />
 </head>
 <body class="theme-vscode">
   <div id="app">
@@ -123,6 +123,14 @@
             <button class="clean-btn" id="cleanSettingsBtn" title="Settings" aria-label="Settings">⚙</button>
           </div>
         </header>
+        <button
+          class="clean-reveal-dot clean-only"
+          id="cleanHeaderRevealBtn"
+          title="Show toolbar"
+          aria-label="Show toolbar"
+        >
+          <span class="clean-reveal-indicator"></span>
+        </button>
 
         <!-- AI AGENT TOPBAR (With Split Toggle, NO Theme Toggle) -->
         <header class="ai-header ai-only">
@@ -273,8 +281,8 @@
       <div class="field field-toggle">
         <label class="toggle-row" for="cfgCenterScroll">
           <span class="toggle-text">
-            <span>编辑换行自动居中偏上滚动</span>
-            <small>编辑跨行时保持当前行居中偏上，手动点击定位不滚动</small>
+            <span>编辑换行自动居中滚动</span>
+            <small>编辑跨行时保持当前行居中，手动点击定位不滚动</small>
           </span>
           <span class="switch">
             <input id="cfgCenterScroll" type="checkbox" checked />
@@ -323,6 +331,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=20261216"></script>
 </body>
 </html>

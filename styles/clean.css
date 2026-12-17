@@ -163,6 +163,11 @@ body.theme-clean .sidebar-overlay.open {
   white-space: nowrap;
 }
 
+/* Mobile floating top-right reveal dot (Clean theme only, shown when topbar auto-hides) */
+.clean-reveal-dot {
+  display: none;
+}
+
 /* Centered Pure Writing Area */
 body.theme-clean .editor-wrap {
   justify-content: center;
@@ -251,6 +256,61 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
   .clean-header {
     padding: calc(var(--safe-top) + 4px) 10px 4px;
     gap: 4px;
+    max-height: calc(56px + var(--safe-top));
+    overflow: hidden;
+    transition: max-height 0.22s ease, opacity 0.18s ease, padding 0.22s ease, transform 0.22s ease;
+  }
+  body.theme-clean.mobile-header-hidden .clean-header {
+    max-height: var(--safe-top);
+    padding-top: var(--safe-top);
+    padding-bottom: 0;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+  }
+  .clean-reveal-dot {
+    display: flex;
+    position: fixed;
+    top: var(--safe-top);
+    right: env(safe-area-inset-right, 0px);
+    width: 40px;
+    height: 36px;
+    padding: 8px 10px 0 0;
+    align-items: flex-start;
+    justify-content: flex-end;
+    z-index: 300;
+    opacity: 0;
+    transform: scale(0.6);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .clean-reveal-indicator {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--clean-muted);
+    opacity: 0.38;
+    transition: background 0.18s ease, opacity 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+  }
+  .clean-reveal-dot.dirty .clean-reveal-indicator {
+    background: #d97706;
+    opacity: 0.8;
+    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.18);
+  }
+  .clean-reveal-dot.error .clean-reveal-indicator {
+    background: #dc2626;
+    opacity: 0.85;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.18);
+  }
+  .clean-reveal-dot:active .clean-reveal-indicator {
+    transform: scale(1.35);
+    opacity: 0.95;
+  }
+  body.theme-clean.mobile-header-hidden .clean-reveal-dot {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
   }
   .clean-header-left { gap: 4px; }
   .clean-header-right { gap: 2px; }
@@ -271,5 +331,5 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
 
 body.theme-clean.center-scroll-on #editor,
 body.theme-clean.prose-mode-active.center-scroll-on #proseEditor {
-  padding-bottom: 68vh;
+  padding-bottom: 60vh;
 }
