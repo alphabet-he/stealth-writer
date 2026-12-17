@@ -939,8 +939,8 @@ function syncLastCaretY() {
   if (metrics) lastCaretY = metrics.top;
 }
 
-// Anchor ratio from top of visible editor area (45% for Clean themes, 50% for VSCode/AI)
-const CLEAN_SCROLL_ANCHOR_RATIO = 0.45;
+// Anchor ratio from top of visible editor area (55% for Clean themes, 50% for VSCode/AI)
+const CLEAN_SCROLL_ANCHOR_RATIO = 0.55;
 const DEFAULT_SCROLL_ANCHOR_RATIO = 0.5;
 
 function getVisibleEditorHeight(targetEl) {
