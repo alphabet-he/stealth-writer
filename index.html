@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./styles/base.css?v=20261218b" />
   <link rel="stylesheet" href="./styles/vscode.css?v=20261216" />
   <link rel="stylesheet" href="./styles/ai.css?v=20261216" />
-  <link rel="stylesheet" href="./styles/clean.css?v=20261218c" />
+  <link rel="stylesheet" href="./styles/clean.css?v=20261218d" />
 </head>
 <body class="theme-vscode">
   <div id="app">
@@ -112,7 +112,7 @@
         <header class="clean-header clean-only">
           <div class="clean-header-left">
             <button class="clean-btn" id="cleanMenuBtn" title="Files" aria-label="Files">☰</button>
-            <span class="clean-filename" id="cleanFileName">draft.md</span>
+            <span class="clean-filename" id="cleanFileName" title="Right-click or long-press to rename">draft.md</span>
           </div>
           <div class="clean-header-right">
             <button class="clean-btn undo-btn" id="cleanUndoBtn" title="Undo (Cmd+Z)" aria-label="Undo" disabled>↶</button>
@@ -392,7 +392,26 @@
     </div>
   </div>
 
+  <!-- ==================== RENAME / NEW DOC MODAL (Clean Mode) ==================== -->
+  <div class="modal-backdrop hidden" id="renameModal">
+    <div class="clean-modal" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+      <h3 id="renameModalTitle">Rename</h3>
+      <p class="clean-modal-sub" id="renameModalSub"></p>
+      <input
+        id="renameInput"
+        class="clean-modal-input"
+        type="text"
+        placeholder="Document title"
+        autocomplete="off"
+      />
+      <div class="clean-modal-actions">
+        <button type="button" class="clean-modal-btn" id="btnCancelRename">Cancel</button>
+        <button type="button" class="clean-modal-btn primary" id="btnConfirmRename">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
-  <script type="module" src="./js/app.js?v=20261218c"></script>
+  <script type="module" src="./js/app.js?v=20261218d"></script>
 </body>
 </html>

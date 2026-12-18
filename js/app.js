@@ -41,8 +41,11 @@ const STORAGE_KEYS = {
   cleanLetterSpacing: 'sw_clean_letter_spacing',
   cleanLineHeight: 'sw_clean_line_height',
   cleanParaGap: 'sw_clean_para_gap',
+  metaCache: 'sw_meta_cache',
   draftPrefix: 'sw_draft_',
 };
+
+const META_FILE = '.meta.json';
 
 const CLEAN_FONTS = {
   sans: 'var(--font-sans)',
@@ -98,6 +101,8 @@ const state = {
   sha: null,
   remoteContent: '',
   files: [],
+  meta: {},
+  metaSha: null,
   dirty: false,
   busy: false,
   conflict: false,
@@ -126,6 +131,8 @@ const fileListEl = $('fileList');
 const sidebar = $('sidebar');
 const sidebarOverlay = $('sidebarOverlay');
 const settingsModal = $('settingsModal');
+const renameModal = $('renameModal');
+const renameInput = $('renameInput');
 const toastEl = $('toast');
 
 let toastTimer = null;
@@ -204,6 +211,160 @@ function loadConfig() {
     savedPara === null
       ? typoDefaults.cleanParaGap
       : clampTypoValue(savedPara, TYPO_LIMITS.paraGap, typoDefaults.cleanParaGap);
+
+  loadMetaCache();
+}
+
+// ============================================================
+// DUAL-NAME METADATA (stealth-name <-> real-name via .meta.json)
+// ============================================================
+function sanitizeMetaMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [key, val] of Object.entries(raw)) {
+    if (typeof key === 'string' && typeof val === 'string') {
+      const k = key.trim();
+      const v = val.trim();
+      if (k && v && v !== k) out[k] = v;
+    }
+  }
+  return out;
+}
+
+function loadMetaCache() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.metaCache);
+    state.meta = raw ? sanitizeMetaMap(JSON.parse(raw)) : {};
+  } catch {
+    state.meta = {};
+  }
+}
+
+function saveMetaCache() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.metaCache, JSON.stringify(state.meta));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function getDisplayName(stealthName) {
+  if (!stealthName) return '';
+  return state.meta[stealthName] || stealthName;
+}
+
+function getThemeFileName(stealthName) {
+  return isCleanTheme() ? getDisplayName(stealthName) : stealthName;
+}
+
+function generateStealthName() {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const base = `${yyyy}-${mm}-${dd}-note`;
+  const existing = new Set([...state.files, state.file].filter(Boolean));
+  if (!existing.has(`${base}.md`)) return `${base}.md`;
+  let n = 2;
+  while (existing.has(`${base}-${n}.md`)) n += 1;
+  return `${base}-${n}.md`;
+}
+
+async function fetchMeta() {
+  if (!state.token) return;
+  try {
+    const result = await getRepoFile({
+      token: state.token,
+      owner: state.owner,
+      repo: state.repo,
+      path: META_FILE,
+    });
+    if (result.notFound) {
+      state.metaSha = null;
+      state.meta = {};
+    } else {
+      state.metaSha = result.sha;
+      try {
+        state.meta = sanitizeMetaMap(JSON.parse(result.content || '{}'));
+      } catch {
+        state.meta = {};
+      }
+    }
+    saveMetaCache();
+    renderFileList();
+    updateStatusUI();
+  } catch (err) {
+    console.warn('Fetch meta failed:', err);
+  }
+}
+
+async function persistRealName(stealthName, nextRealName) {
+  const cleaned = (nextRealName || '').trim();
+  if (!cleaned || cleaned === stealthName) {
+    delete state.meta[stealthName];
+  } else {
+    state.meta[stealthName] = cleaned;
+  }
+  saveMetaCache();
+  renderFileList();
+  updateStatusUI();
+
+  if (!state.token) {
+    showToast('Renamed (local only)', 1600);
+    return;
+  }
+
+  const writeMeta = async () => {
+    const content = JSON.stringify(state.meta, null, 2) + '\n';
+    return putRepoFile({
+      token: state.token,
+      owner: state.owner,
+      repo: state.repo,
+      path: META_FILE,
+      content,
+      sha: state.metaSha,
+    });
+  };
+
+  try {
+    let result = await writeMeta();
+    if (result.conflict) {
+      const latest = await getRepoFile({
+        token: state.token,
+        owner: state.owner,
+        repo: state.repo,
+        path: META_FILE,
+      });
+      state.metaSha = latest.notFound ? null : latest.sha;
+      let merged = {};
+      if (!latest.notFound) {
+        try {
+          merged = sanitizeMetaMap(JSON.parse(latest.content || '{}'));
+        } catch {
+          merged = {};
+        }
+      }
+      if (!cleaned || cleaned === stealthName) {
+        delete merged[stealthName];
+      } else {
+        merged[stealthName] = cleaned;
+      }
+      state.meta = merged;
+      saveMetaCache();
+      renderFileList();
+      updateStatusUI();
+      result = await writeMeta();
+    }
+    if (!result.conflict && result.sha) {
+      state.metaSha = result.sha;
+      showToast('Renamed ✓', 1500);
+    } else {
+      showToast('Rename sync conflict, please retry', 2500);
+    }
+  } catch (err) {
+    console.warn('Save meta failed:', err);
+    showToast('Rename saved locally (sync failed)', 2500);
+  }
 }
 
 function isCleanTheme() {
@@ -424,6 +585,7 @@ function applyTheme(theme) {
   if (!isCleanTheme()) {
     setMobileHeaderHidden(false);
     closeTypoPopover();
+    closeRenameModal();
   }
   renderFileList();
   renderSplitPane();
@@ -521,7 +683,7 @@ function updateStatusUI(customText) {
   $('vscBreadFile').textContent = state.file;
   $('vscTitleText').textContent = `${state.repo} — ${state.file}`;
   $('aiHeaderFile').textContent = state.file;
-  $('cleanFileName').textContent = state.file;
+  $('cleanFileName').textContent = getDisplayName(state.file);
 
   $('vscTabDirty').classList.toggle('visible', dirty);
   $('actDirtyBadge').classList.toggle('visible', dirty);
@@ -565,7 +727,7 @@ function updateStatusUI(customText) {
   } else if (state.theme === 'ai') {
     document.title = 'Agent Workspace';
   } else {
-    document.title = `${dirty ? '● ' : ''}${state.file}`;
+    document.title = `${dirty ? '● ' : ''}${getDisplayName(state.file)}`;
   }
 }
 
@@ -708,24 +870,88 @@ function renderAIThreads() {
   });
 }
 
+function bindCleanRenameTrigger(el, getStealthName) {
+  if (!el) return;
+  let longPressTimer = null;
+  let startX = 0;
+  let startY = 0;
+
+  const clearTimer = () => {
+    if (longPressTimer) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  };
+
+  el.addEventListener('contextmenu', (e) => {
+    if (!isCleanTheme()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openRenameModal({ mode: 'rename', stealthName: getStealthName() });
+  });
+
+  el.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!isCleanTheme() || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      clearTimer();
+      longPressTimer = setTimeout(() => {
+        longPressTimer = null;
+        el.dataset.suppressClick = '1';
+        setTimeout(() => {
+          delete el.dataset.suppressClick;
+        }, 450);
+        if (navigator.vibrate) navigator.vibrate(15);
+        openRenameModal({ mode: 'rename', stealthName: getStealthName() });
+      }, 500);
+    },
+    { passive: true }
+  );
+
+  el.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!longPressTimer || e.touches.length !== 1) return;
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 10 || dy > 10) clearTimer();
+    },
+    { passive: true }
+  );
+
+  el.addEventListener('touchend', clearTimer, { passive: true });
+  el.addEventListener('touchcancel', clearTimer, { passive: true });
+}
+
 function renderCleanFileList() {
   const files = state.files.length ? state.files : [state.file];
   fileListEl.innerHTML = files
     .map((name) => {
       const active = name === state.file ? 'active' : '';
-      return `<div class="clean-file-item ${active}" data-real-file="${escapeHtml(name)}"><span>📄</span><span>${escapeHtml(name)}</span></div>`;
+      const display = getDisplayName(name);
+      return `<div class="clean-file-item ${active}" data-real-file="${escapeHtml(name)}" title="${escapeHtml(display)} (${escapeHtml(name)})"><span>📄</span><span>${escapeHtml(display)}</span></div>`;
     })
     .join('');
 
   fileListEl.querySelectorAll('[data-real-file]').forEach((el) => {
-    el.addEventListener('click', () => switchRealFile(el.getAttribute('data-real-file')));
+    const stealthName = el.getAttribute('data-real-file');
+    bindCleanRenameTrigger(el, () => stealthName);
+    el.addEventListener('click', () => {
+      if (el.dataset.suppressClick === '1') {
+        delete el.dataset.suppressClick;
+        return;
+      }
+      switchRealFile(stealthName);
+    });
   });
 }
 
 function switchRealFile(target) {
   closeMobileSidebar();
   if (!target || target === state.file) return;
-  if (state.dirty && !confirm(`当前 ${state.file} 有未推送的改动，确定切换文件吗？（本地草稿已暂存）`)) {
+  if (state.dirty && !confirm(`当前 ${getThemeFileName(state.file)} 有未推送的改动，确定切换文件吗？（本地草稿已暂存）`)) {
     return;
   }
   state.file = target;
@@ -878,11 +1104,11 @@ async function pullFile() {
 
     if (result.notFound) {
       updateStatusUI('● unsynced');
-      showToast(`新文件 ${state.file}，按 ⌘S 推送创建`);
+      showToast(`新文件 ${getThemeFileName(state.file)}，按 ⌘S 推送创建`);
     } else {
       localStorage.setItem(STORAGE_KEYS.draftPrefix + state.file, result.content);
       updateStatusUI();
-      showToast(`已拉取最新 ${state.file}`, 1500);
+      showToast(`已拉取最新 ${getThemeFileName(state.file)}`, 1500);
     }
   } catch (err) {
     updateStatusUI('pull failed');
@@ -940,15 +1166,99 @@ async function pushFile() {
 }
 
 function createNewFile() {
-  const name = prompt('输入新文件名（例如 ideas.md 或 chapter2.md）：', `note-${new Date().toISOString().slice(5, 10)}.md`);
-  if (!name) return;
-  const clean = name.trim().replace(/^\/+/, '');
-  if (!clean) return;
-  state.file = clean;
-  localStorage.setItem(STORAGE_KEYS.file, clean);
-  closeMobileSidebar();
-  pullFile();
+  if (state.dirty && !confirm(`当前 ${getThemeFileName(state.file)} 有未推送的改动，确定新建文档吗？（本地草稿已暂存）`)) {
+    return;
+  }
+  const stealthName = generateStealthName();
+  if (isCleanTheme()) {
+    openRenameModal({ mode: 'create', stealthName });
+    return;
+  }
+  openNewStealthFile(stealthName);
 }
+
+function openNewStealthFile(stealthName, realName = '') {
+  closeMobileSidebar();
+  state.file = stealthName;
+  localStorage.setItem(STORAGE_KEYS.file, stealthName);
+  if (!state.files.includes(stealthName)) {
+    state.files.unshift(stealthName);
+  }
+  if (realName && realName.trim() && realName.trim() !== stealthName) {
+    persistRealName(stealthName, realName.trim());
+  } else {
+    renderFileList();
+    updateStatusUI();
+  }
+  if (state.token) {
+    pullFile();
+  } else {
+    state.sha = null;
+    state.remoteContent = '';
+    editor.value = '';
+    if (isProseActive()) setProseText(proseEditor, '');
+    state.dirty = false;
+    resetHistory('');
+    lastCaretY = null;
+    updateGutter();
+    updateCursorAndCount();
+    renderFileList();
+    updateStatusUI('● unsynced');
+  }
+}
+
+// ============================================================
+// RENAME / NEW DOC MODAL (Clean Theme Only)
+// ============================================================
+let renameModalState = null;
+
+function openRenameModal({ mode = 'rename', stealthName }) {
+  if (!stealthName || !isCleanTheme()) return;
+  setMobileHeaderHidden(false);
+  closeTypoPopover();
+  renameModalState = { mode, stealthName };
+  $('renameModalTitle').textContent = mode === 'create' ? 'New Document' : 'Rename';
+  $('renameModalSub').textContent = `File: ${stealthName}`;
+  renameInput.placeholder = mode === 'create' ? 'Title (optional)' : stealthName;
+  renameInput.value = mode === 'create' ? '' : state.meta[stealthName] || '';
+  renameModal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    renameInput.focus();
+    renameInput.select();
+  });
+}
+
+function closeRenameModal() {
+  renameModalState = null;
+  renameModal.classList.add('hidden');
+}
+
+function submitRenameModal() {
+  if (!renameModalState) return;
+  const { mode, stealthName } = renameModalState;
+  const value = renameInput.value.trim();
+  closeRenameModal();
+  if (mode === 'create') {
+    openNewStealthFile(stealthName, value);
+  } else {
+    persistRealName(stealthName, value);
+  }
+}
+
+$('btnCancelRename')?.addEventListener('click', closeRenameModal);
+$('btnConfirmRename')?.addEventListener('click', submitRenameModal);
+renameModal?.addEventListener('click', (e) => {
+  if (e.target === renameModal) closeRenameModal();
+});
+renameInput?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitRenameModal();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    closeRenameModal();
+  }
+});
 
 // ============================================================
 // SETTINGS MODAL
@@ -1013,6 +1323,7 @@ $('btnSaveSettings').addEventListener('click', () => {
 
   closeSettings();
   fetchFileList();
+  fetchMeta();
   pullFile();
 });
 
@@ -1592,10 +1903,10 @@ window.addEventListener('keydown', (e) => {
 // ============================================================
 // BUTTON BINDINGS
 // ============================================================
-$('vscPullBtn').addEventListener('click', pullFile);
-$('actPullBtn').addEventListener('click', pullFile);
-$('aiPullBtn').addEventListener('click', pullFile);
-$('cleanPullBtn').addEventListener('click', pullFile);
+$('vscPullBtn').addEventListener('click', () => { fetchMeta(); pullFile(); });
+$('actPullBtn').addEventListener('click', () => { fetchMeta(); pullFile(); });
+$('aiPullBtn').addEventListener('click', () => { fetchMeta(); pullFile(); });
+$('cleanPullBtn').addEventListener('click', () => { fetchMeta(); pullFile(); });
 
 $('vscPushTopBtn').addEventListener('click', pushFile);
 $('actPushBtn').addEventListener('click', pushFile);
@@ -1621,6 +1932,9 @@ $('vscSplitToggleBtn').addEventListener('click', toggleVSCodeSplit);
 $('vscSplitCloseBtn').addEventListener('click', toggleVSCodeSplit);
 $('aiSplitToggleBtn').addEventListener('click', toggleAISplit);
 $('aiSplitCloseBtn').addEventListener('click', toggleAISplit);
+
+// Clean topbar filename rename trigger (desktop right-click / mobile long-press)
+bindCleanRenameTrigger($('cleanFileName'), () => state.file);
 
 // Light/Dark toggle ONLY in Clean theme
 $('cleanThemeToggle').addEventListener('click', () => {
@@ -1784,6 +2098,7 @@ updateStatusUI('idle');
 
 if (state.token) {
   fetchFileList();
+  fetchMeta();
   pullFile();
 } else {
   openSettings();

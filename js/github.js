@@ -44,7 +44,7 @@ export async function listRepoFiles({ token, owner, repo }) {
   const items = await res.json();
   if (!Array.isArray(items)) return null;
   return items
-    .filter((i) => i.type === 'file')
+    .filter((i) => i.type === 'file' && !i.name.startsWith('.'))
     .map((i) => i.name)
     .sort((a, b) => a.localeCompare(b));
 }
