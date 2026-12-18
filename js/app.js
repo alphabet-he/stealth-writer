@@ -36,8 +36,20 @@ const STORAGE_KEYS = {
   aiSplit: 'sw_ai_split',
   centerScroll: 'sw_center_scroll',
   proseMode: 'sw_cn_prose',
+  cleanFont: 'sw_clean_font',
+  cleanFontSize: 'sw_clean_font_size',
   draftPrefix: 'sw_draft_',
 };
+
+const CLEAN_FONTS = {
+  sans: 'var(--font-sans)',
+  serif: 'var(--font-serif)',
+};
+const SERIF_WEBFONT_URL =
+  'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap';
+let serifWebFontLoaded = false;
+const CLEAN_FONT_SIZE_MIN = 14;
+const CLEAN_FONT_SIZE_MAX = 22;
 
 const THEME_ORDER = ['vscode', 'ai', 'light', 'dark'];
 const THEME_LABELS = {
@@ -66,6 +78,8 @@ const state = {
   aiSplitDialogId: DECOY_AI_DIALOGS[0].id,
   centerScroll: true,
   proseMode: false,
+  cleanFont: 'sans',
+  cleanFontSize: 16,
 };
 
 // ============================================================
@@ -127,6 +141,20 @@ function loadConfig() {
 
   const savedProseMode = localStorage.getItem(STORAGE_KEYS.proseMode);
   state.proseMode = savedProseMode === '1';
+
+  const savedCleanFont = localStorage.getItem(STORAGE_KEYS.cleanFont);
+  state.cleanFont = Object.prototype.hasOwnProperty.call(CLEAN_FONTS, savedCleanFont)
+    ? savedCleanFont
+    : 'sans';
+
+  const defaultFontSize = isMobile ? 16 : 17;
+  const savedCleanFontSize = parseInt(localStorage.getItem(STORAGE_KEYS.cleanFontSize), 10);
+  state.cleanFontSize =
+    Number.isFinite(savedCleanFontSize) &&
+    savedCleanFontSize >= CLEAN_FONT_SIZE_MIN &&
+    savedCleanFontSize <= CLEAN_FONT_SIZE_MAX
+      ? savedCleanFontSize
+      : defaultFontSize;
 }
 
 function isCleanTheme() {
@@ -157,7 +185,73 @@ function setMobileHeaderHidden(hidden) {
   const next = !!hidden && isMobileCleanMode();
   if (mobileHeaderHidden === next) return;
   mobileHeaderHidden = next;
+  if (mobileHeaderHidden) closeTypoPopover();
   document.body.classList.toggle('mobile-header-hidden', mobileHeaderHidden);
+}
+
+// ============================================================
+// CLEAN TYPOGRAPHY POPOVER (Font & Font Size only)
+// ============================================================
+let typoPopoverOpen = false;
+
+function ensureSerifWebFont() {
+  if (serifWebFontLoaded) return;
+  serifWebFontLoaded = true;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = SERIF_WEBFONT_URL;
+  document.head.appendChild(link);
+}
+
+function applyCleanTypography({ save = true } = {}) {
+  const fontKey = Object.prototype.hasOwnProperty.call(CLEAN_FONTS, state.cleanFont)
+    ? state.cleanFont
+    : 'sans';
+  if (fontKey === 'serif') ensureSerifWebFont();
+  const size = Math.max(
+    CLEAN_FONT_SIZE_MIN,
+    Math.min(CLEAN_FONT_SIZE_MAX, Math.round(state.cleanFontSize || 16))
+  );
+  state.cleanFont = fontKey;
+  state.cleanFontSize = size;
+
+  document.body.style.setProperty('--clean-font', CLEAN_FONTS[fontKey]);
+  document.body.style.setProperty('--clean-font-size', `${size}px`);
+
+  if (save) {
+    localStorage.setItem(STORAGE_KEYS.cleanFont, fontKey);
+    localStorage.setItem(STORAGE_KEYS.cleanFontSize, String(size));
+  }
+
+  document.querySelectorAll('[data-clean-font]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-clean-font') === fontKey);
+  });
+
+  const valEl = $('cleanFontSizeVal');
+  if (valEl) valEl.textContent = `${size}px`;
+  const decBtn = $('cleanFontDecBtn');
+  if (decBtn) decBtn.disabled = size <= CLEAN_FONT_SIZE_MIN;
+  const incBtn = $('cleanFontIncBtn');
+  if (incBtn) incBtn.disabled = size >= CLEAN_FONT_SIZE_MAX;
+
+  syncLastCaretY();
+}
+
+function setTypoPopoverOpen(open) {
+  const next = !!open && isCleanTheme();
+  typoPopoverOpen = next;
+  const pop = $('cleanTypoPopover');
+  const btn = $('cleanTypoBtn');
+  if (pop) pop.classList.toggle('hidden', !next);
+  if (btn) {
+    btn.classList.toggle('active', next);
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  }
+}
+
+function closeTypoPopover() {
+  if (!typoPopoverOpen) return;
+  setTypoPopoverOpen(false);
 }
 
 function hideMobileHeaderOnTyping() {
@@ -230,7 +324,10 @@ function applyTheme(theme) {
   }
 
   closeMobileSidebar();
-  if (!isCleanTheme()) setMobileHeaderHidden(false);
+  if (!isCleanTheme()) {
+    setMobileHeaderHidden(false);
+    closeTypoPopover();
+  }
   renderFileList();
   renderSplitPane();
   syncEditorViewMode();
@@ -751,6 +848,7 @@ function createNewFile() {
 // ============================================================
 function openSettings() {
   setMobileHeaderHidden(false);
+  closeTypoPopover();
   $('cfgTheme').value = state.theme;
   $('cfgCenterScroll').checked = state.centerScroll;
   $('cfgProseMode').checked = state.proseMode;
@@ -848,6 +946,7 @@ settingsModal.addEventListener('click', (e) => {
 // ============================================================
 function toggleMobileSidebar() {
   setMobileHeaderHidden(false);
+  closeTypoPopover();
   sidebar.classList.toggle('open');
   sidebarOverlay.classList.toggle('open');
 }
@@ -1421,6 +1520,51 @@ $('cleanThemeToggle').addEventListener('click', () => {
   applyTheme(state.theme === 'light' ? 'dark' : 'light');
 });
 
+// Typography popover (Font & Size ONLY, Clean theme)
+const cleanTypoBtn = $('cleanTypoBtn');
+const cleanTypoPopover = $('cleanTypoPopover');
+if (cleanTypoBtn && cleanTypoPopover) {
+  cleanTypoBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  cleanTypoBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setTypoPopoverOpen(!typoPopoverOpen);
+  });
+
+  cleanTypoPopover.addEventListener('mousedown', (e) => e.preventDefault());
+  cleanTypoPopover.addEventListener('click', (e) => e.stopPropagation());
+
+  cleanTypoPopover.querySelectorAll('[data-clean-font]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.cleanFont = btn.getAttribute('data-clean-font');
+      applyCleanTypography();
+    });
+  });
+
+  $('cleanFontDecBtn')?.addEventListener('click', () => {
+    if (state.cleanFontSize > CLEAN_FONT_SIZE_MIN) {
+      state.cleanFontSize -= 1;
+      applyCleanTypography();
+    }
+  });
+
+  $('cleanFontIncBtn')?.addEventListener('click', () => {
+    if (state.cleanFontSize < CLEAN_FONT_SIZE_MAX) {
+      state.cleanFontSize += 1;
+      applyCleanTypography();
+    }
+  });
+
+  document.addEventListener('click', () => {
+    if (typoPopoverOpen) closeTypoPopover();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && typoPopoverOpen) {
+      closeTypoPopover();
+    }
+  });
+}
+
 // Mobile Clean header floating reveal dot (preserve editor focus on tap)
 const cleanHeaderRevealBtn = $('cleanHeaderRevealBtn');
 if (cleanHeaderRevealBtn) {
@@ -1460,6 +1604,7 @@ if (
 
 loadConfig();
 applyTheme(state.theme);
+applyCleanTypography({ save: false });
 applyCenterScroll(state.centerScroll);
 syncEditorViewMode({ preserveHistory: true });
 resetHistory(editor.value);

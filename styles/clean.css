@@ -4,6 +4,8 @@
    ============================================================ */
 body.theme-clean {
   font-family: var(--font-sans);
+  --clean-font: var(--font-sans);
+  --clean-font-size: 17px;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
@@ -140,9 +142,14 @@ body.theme-clean .sidebar-overlay.open {
   flex-shrink: 0;
   transition: background 0.15s, color 0.15s;
 }
-.clean-btn:hover {
+.clean-btn:hover,
+.clean-btn.active {
   background: var(--clean-hover);
   color: var(--clean-text);
+}
+.clean-typo-btn {
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 .clean-btn.dirty {
   color: #d97706;
@@ -161,6 +168,100 @@ body.theme-clean .sidebar-overlay.open {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Typography Popover (Clean theme only: Font & Size) */
+.clean-typo-popover {
+  position: fixed;
+  top: calc(var(--safe-top) + 44px);
+  right: max(16px, calc((100vw - 720px) / 2 + 20px));
+  width: 248px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--clean-surface);
+  border: 1px solid var(--clean-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  z-index: 450;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: none;
+}
+body.theme-light .clean-typo-popover {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+.typo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.typo-label {
+  font-size: 12px;
+  color: var(--clean-muted);
+  flex-shrink: 0;
+}
+.typo-seg {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--clean-bg);
+  border: 1px solid var(--clean-border);
+}
+.typo-seg-btn {
+  padding: 4px 14px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--clean-muted);
+  transition: background 0.15s, color 0.15s;
+}
+.typo-seg-btn[data-clean-font="sans"] { font-family: var(--font-sans); }
+.typo-seg-btn[data-clean-font="serif"] { font-family: var(--font-serif); }
+.typo-seg-btn:hover {
+  color: var(--clean-text);
+}
+.typo-seg-btn.active {
+  background: var(--clean-hover);
+  color: var(--clean-text);
+  font-weight: 600;
+}
+.typo-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--clean-bg);
+  border: 1px solid var(--clean-border);
+}
+.typo-step-btn {
+  width: 34px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--clean-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, opacity 0.15s;
+}
+.typo-step-btn:hover:not(:disabled) {
+  background: var(--clean-hover);
+}
+.typo-step-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.typo-size-val {
+  min-width: 42px;
+  text-align: center;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--clean-text);
 }
 
 /* Mobile floating top-right reveal dot (Clean theme only, shown when topbar auto-hides) */
@@ -187,8 +288,8 @@ body.theme-clean #editorRow {
   display: flex;
 }
 body.theme-clean #editor {
-  font-family: var(--font-sans);
-  font-size: 16.5px;
+  font-family: var(--clean-font);
+  font-size: var(--clean-font-size);
   line-height: 1.9;
   letter-spacing: 0.03em;
   line-break: strict;
@@ -208,8 +309,8 @@ body.theme-clean.prose-mode-active #editor {
 body.theme-clean.prose-mode-active #proseEditor {
   display: block;
   --prose-lh: 1.9;
-  font-family: var(--font-sans);
-  font-size: 16.5px;
+  font-family: var(--clean-font);
+  font-size: var(--clean-font-size);
   line-height: var(--prose-lh);
   letter-spacing: 0.03em;
   line-break: strict;
@@ -318,15 +419,20 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
     transform: scale(1);
     pointer-events: auto;
   }
+  .clean-typo-popover {
+    top: calc(var(--safe-top) + 40px);
+    right: 10px;
+    width: min(256px, calc(100vw - 20px));
+  }
   .clean-header-left { gap: 4px; }
   .clean-header-right { gap: 2px; }
   .clean-btn { padding: 5px 6px; font-size: 13px; }
   .clean-filename { max-width: none; }
+  body.theme-clean { --clean-font-size: 16px; }
   body.theme-clean #editorShell { padding: 2px 22px 0; }
-  body.theme-clean #editor { font-size: 16px; line-height: 1.85; padding: 10px 0 80px; }
+  body.theme-clean #editor { line-height: 1.85; padding: 10px 0 80px; }
   body.theme-clean.prose-mode-active #proseEditor {
     --prose-lh: 1.85;
-    font-size: 16px;
     padding-top: 10px;
   }
   body.theme-clean.prose-mode-active #proseEditor.is-empty::before {

@@ -11,10 +11,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
   <title>workspace — Visual Studio Code</title>
-  <link rel="stylesheet" href="./styles/base.css?v=20261216" />
+  <link rel="stylesheet" href="./styles/base.css?v=20261217b" />
   <link rel="stylesheet" href="./styles/vscode.css?v=20261216" />
   <link rel="stylesheet" href="./styles/ai.css?v=20261216" />
-  <link rel="stylesheet" href="./styles/clean.css?v=20261217" />
+  <link rel="stylesheet" href="./styles/clean.css?v=20261217b" />
 </head>
 <body class="theme-vscode">
   <div id="app">
@@ -120,9 +120,27 @@
             <button class="clean-btn" id="cleanPullBtn" title="Pull latest" aria-label="Pull latest">↻</button>
             <button class="clean-btn" id="cleanStatusBtn" title="Push (Cmd+S)">✓ synced</button>
             <button class="clean-btn" id="cleanThemeToggle" title="Toggle theme" aria-label="Toggle theme">☀</button>
+            <button class="clean-btn clean-typo-btn" id="cleanTypoBtn" title="Typography" aria-label="Typography" aria-expanded="false" aria-controls="cleanTypoPopover">Aa</button>
             <button class="clean-btn" id="cleanSettingsBtn" title="Settings" aria-label="Settings">⚙</button>
           </div>
         </header>
+        <div class="clean-typo-popover clean-only hidden" id="cleanTypoPopover" role="dialog" aria-label="Typography settings">
+          <div class="typo-row">
+            <span class="typo-label">Font</span>
+            <div class="typo-seg" role="group" aria-label="Font family">
+              <button type="button" class="typo-seg-btn" data-clean-font="sans">Sans</button>
+              <button type="button" class="typo-seg-btn" data-clean-font="serif">Serif</button>
+            </div>
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Size</span>
+            <div class="typo-stepper">
+              <button type="button" class="typo-step-btn" id="cleanFontDecBtn" aria-label="Decrease font size">A-</button>
+              <span class="typo-size-val" id="cleanFontSizeVal">16px</span>
+              <button type="button" class="typo-step-btn" id="cleanFontIncBtn" aria-label="Increase font size">A+</button>
+            </div>
+          </div>
+        </div>
         <button
           class="clean-reveal-dot clean-only"
           id="cleanHeaderRevealBtn"
@@ -331,6 +349,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script type="module" src="./js/app.js?v=20261216b"></script>
+  <script type="module" src="./js/app.js?v=20261217b"></script>
 </body>
 </html>
