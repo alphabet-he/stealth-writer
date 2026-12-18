@@ -38,18 +38,48 @@ const STORAGE_KEYS = {
   proseMode: 'sw_cn_prose',
   cleanFont: 'sw_clean_font',
   cleanFontSize: 'sw_clean_font_size',
+  cleanLetterSpacing: 'sw_clean_letter_spacing',
+  cleanLineHeight: 'sw_clean_line_height',
+  cleanParaGap: 'sw_clean_para_gap',
   draftPrefix: 'sw_draft_',
 };
 
 const CLEAN_FONTS = {
   sans: 'var(--font-sans)',
   serif: 'var(--font-serif)',
+  wenkai: 'var(--font-wenkai)',
+  fangsong: 'var(--font-fangsong)',
 };
-const SERIF_WEBFONT_URL =
-  'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap';
-let serifWebFontLoaded = false;
-const CLEAN_FONT_SIZE_MIN = 14;
-const CLEAN_FONT_SIZE_MAX = 22;
+const CLEAN_WEBFONT_URLS = {
+  serif: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc/400.css',
+  wenkai: 'https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css',
+  fangsong: 'https://cdn.jsdelivr.net/npm/@chinese-fonts/zqfs@3.0.0/dist/ZhuqueFangsong-Regular/result.css',
+};
+const loadedWebFonts = new Set();
+
+const TYPO_LIMITS = {
+  fontSize: { min: 14, max: 22, step: 1 },
+  letterSpacing: { min: 0, max: 0.06, step: 0.01 },
+  lineHeight: { min: 1.4, max: 2.4, step: 0.1 },
+  paraGap: { min: 0.2, max: 1.6, step: 0.1 },
+};
+
+function getCleanTypoDefaults() {
+  const isMobile = window.matchMedia('(max-width: 768px)').matches;
+  return {
+    cleanFont: 'sans',
+    cleanFontSize: isMobile ? 16 : 17,
+    cleanLetterSpacing: 0.01,
+    cleanLineHeight: isMobile ? 1.8 : 1.9,
+    cleanParaGap: 0.7,
+  };
+}
+
+function clampTypoValue(val, { min, max }, fallback) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.round(Math.max(min, Math.min(max, num)) * 100) / 100;
+}
 
 const THEME_ORDER = ['vscode', 'ai', 'light', 'dark'];
 const THEME_LABELS = {
@@ -80,6 +110,9 @@ const state = {
   proseMode: false,
   cleanFont: 'sans',
   cleanFontSize: 16,
+  cleanLetterSpacing: 0.01,
+  cleanLineHeight: 1.8,
+  cleanParaGap: 0.7,
 };
 
 // ============================================================
@@ -142,19 +175,35 @@ function loadConfig() {
   const savedProseMode = localStorage.getItem(STORAGE_KEYS.proseMode);
   state.proseMode = savedProseMode === '1';
 
+  const typoDefaults = getCleanTypoDefaults();
   const savedCleanFont = localStorage.getItem(STORAGE_KEYS.cleanFont);
   state.cleanFont = Object.prototype.hasOwnProperty.call(CLEAN_FONTS, savedCleanFont)
     ? savedCleanFont
-    : 'sans';
+    : typoDefaults.cleanFont;
 
-  const defaultFontSize = isMobile ? 16 : 17;
-  const savedCleanFontSize = parseInt(localStorage.getItem(STORAGE_KEYS.cleanFontSize), 10);
+  const savedSize = localStorage.getItem(STORAGE_KEYS.cleanFontSize);
   state.cleanFontSize =
-    Number.isFinite(savedCleanFontSize) &&
-    savedCleanFontSize >= CLEAN_FONT_SIZE_MIN &&
-    savedCleanFontSize <= CLEAN_FONT_SIZE_MAX
-      ? savedCleanFontSize
-      : defaultFontSize;
+    savedSize === null
+      ? typoDefaults.cleanFontSize
+      : clampTypoValue(savedSize, TYPO_LIMITS.fontSize, typoDefaults.cleanFontSize);
+
+  const savedLetter = localStorage.getItem(STORAGE_KEYS.cleanLetterSpacing);
+  state.cleanLetterSpacing =
+    savedLetter === null
+      ? typoDefaults.cleanLetterSpacing
+      : clampTypoValue(savedLetter, TYPO_LIMITS.letterSpacing, typoDefaults.cleanLetterSpacing);
+
+  const savedLine = localStorage.getItem(STORAGE_KEYS.cleanLineHeight);
+  state.cleanLineHeight =
+    savedLine === null
+      ? typoDefaults.cleanLineHeight
+      : clampTypoValue(savedLine, TYPO_LIMITS.lineHeight, typoDefaults.cleanLineHeight);
+
+  const savedPara = localStorage.getItem(STORAGE_KEYS.cleanParaGap);
+  state.cleanParaGap =
+    savedPara === null
+      ? typoDefaults.cleanParaGap
+      : clampTypoValue(savedPara, TYPO_LIMITS.paraGap, typoDefaults.cleanParaGap);
 }
 
 function isCleanTheme() {
@@ -194,47 +243,95 @@ function setMobileHeaderHidden(hidden) {
 // ============================================================
 let typoPopoverOpen = false;
 
-function ensureSerifWebFont() {
-  if (serifWebFontLoaded) return;
-  serifWebFontLoaded = true;
+function ensureCleanWebFont(fontKey) {
+  const url = CLEAN_WEBFONT_URLS[fontKey];
+  if (!url || loadedWebFonts.has(fontKey)) return;
+  loadedWebFonts.add(fontKey);
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = SERIF_WEBFONT_URL;
+  link.href = url;
   document.head.appendChild(link);
 }
 
 function applyCleanTypography({ save = true } = {}) {
+  const defaults = getCleanTypoDefaults();
   const fontKey = Object.prototype.hasOwnProperty.call(CLEAN_FONTS, state.cleanFont)
     ? state.cleanFont
-    : 'sans';
-  if (fontKey === 'serif') ensureSerifWebFont();
-  const size = Math.max(
-    CLEAN_FONT_SIZE_MIN,
-    Math.min(CLEAN_FONT_SIZE_MAX, Math.round(state.cleanFontSize || 16))
-  );
+    : defaults.cleanFont;
+  ensureCleanWebFont(fontKey);
+
+  const size = Math.round(clampTypoValue(state.cleanFontSize, TYPO_LIMITS.fontSize, defaults.cleanFontSize));
+  const letter = clampTypoValue(state.cleanLetterSpacing, TYPO_LIMITS.letterSpacing, defaults.cleanLetterSpacing);
+  const line = clampTypoValue(state.cleanLineHeight, TYPO_LIMITS.lineHeight, defaults.cleanLineHeight);
+  const para = clampTypoValue(state.cleanParaGap, TYPO_LIMITS.paraGap, defaults.cleanParaGap);
+
   state.cleanFont = fontKey;
   state.cleanFontSize = size;
+  state.cleanLetterSpacing = letter;
+  state.cleanLineHeight = line;
+  state.cleanParaGap = para;
 
   document.body.style.setProperty('--clean-font', CLEAN_FONTS[fontKey]);
   document.body.style.setProperty('--clean-font-size', `${size}px`);
+  document.body.style.setProperty('--clean-letter-spacing', `${letter}em`);
+  document.body.style.setProperty('--clean-line-height', String(line));
+  document.body.style.setProperty('--clean-para-gap', `${para}em`);
 
   if (save) {
     localStorage.setItem(STORAGE_KEYS.cleanFont, fontKey);
     localStorage.setItem(STORAGE_KEYS.cleanFontSize, String(size));
+    localStorage.setItem(STORAGE_KEYS.cleanLetterSpacing, String(letter));
+    localStorage.setItem(STORAGE_KEYS.cleanLineHeight, String(line));
+    localStorage.setItem(STORAGE_KEYS.cleanParaGap, String(para));
   }
 
   document.querySelectorAll('[data-clean-font]').forEach((btn) => {
     btn.classList.toggle('active', btn.getAttribute('data-clean-font') === fontKey);
   });
 
-  const valEl = $('cleanFontSizeVal');
-  if (valEl) valEl.textContent = `${size}px`;
-  const decBtn = $('cleanFontDecBtn');
-  if (decBtn) decBtn.disabled = size <= CLEAN_FONT_SIZE_MIN;
-  const incBtn = $('cleanFontIncBtn');
-  if (incBtn) incBtn.disabled = size >= CLEAN_FONT_SIZE_MAX;
+  const valSize = $('cleanFontSizeVal');
+  if (valSize) valSize.textContent = `${size}px`;
+  if ($('cleanFontDecBtn')) $('cleanFontDecBtn').disabled = size <= TYPO_LIMITS.fontSize.min;
+  if ($('cleanFontIncBtn')) $('cleanFontIncBtn').disabled = size >= TYPO_LIMITS.fontSize.max;
+
+  const valLetter = $('cleanLetterVal');
+  if (valLetter) valLetter.textContent = letter === 0 ? '0' : `${letter.toFixed(2)}em`;
+  if ($('cleanLetterDecBtn')) $('cleanLetterDecBtn').disabled = letter <= TYPO_LIMITS.letterSpacing.min;
+  if ($('cleanLetterIncBtn')) $('cleanLetterIncBtn').disabled = letter >= TYPO_LIMITS.letterSpacing.max;
+
+  const valLine = $('cleanLineVal');
+  if (valLine) valLine.textContent = line.toFixed(1);
+  if ($('cleanLineDecBtn')) $('cleanLineDecBtn').disabled = line <= TYPO_LIMITS.lineHeight.min;
+  if ($('cleanLineIncBtn')) $('cleanLineIncBtn').disabled = line >= TYPO_LIMITS.lineHeight.max;
+
+  const valPara = $('cleanParaVal');
+  if (valPara) valPara.textContent = `${para.toFixed(1)}em`;
+  if ($('cleanParaDecBtn')) $('cleanParaDecBtn').disabled = para <= TYPO_LIMITS.paraGap.min;
+  if ($('cleanParaIncBtn')) $('cleanParaIncBtn').disabled = para >= TYPO_LIMITS.paraGap.max;
+
+  const paraRow = $('cleanParaRow');
+  if (paraRow) {
+    const proseOn = isProseActive();
+    paraRow.classList.toggle('is-prose-hint', !proseOn);
+    paraRow.title = proseOn ? '' : 'Paragraph spacing applies in Prose Mode';
+  }
 
   syncLastCaretY();
+}
+
+function resetCleanTypography() {
+  const defaults = getCleanTypoDefaults();
+  state.cleanFont = defaults.cleanFont;
+  state.cleanFontSize = defaults.cleanFontSize;
+  state.cleanLetterSpacing = defaults.cleanLetterSpacing;
+  state.cleanLineHeight = defaults.cleanLineHeight;
+  state.cleanParaGap = defaults.cleanParaGap;
+  localStorage.removeItem(STORAGE_KEYS.cleanFont);
+  localStorage.removeItem(STORAGE_KEYS.cleanFontSize);
+  localStorage.removeItem(STORAGE_KEYS.cleanLetterSpacing);
+  localStorage.removeItem(STORAGE_KEYS.cleanLineHeight);
+  localStorage.removeItem(STORAGE_KEYS.cleanParaGap);
+  applyCleanTypography({ save: false });
 }
 
 function setTypoPopoverOpen(open) {
@@ -343,6 +440,8 @@ function syncEditorViewMode({ preserveHistory = false } = {}) {
 
   const proseCheckbox = $('cfgProseMode');
   if (proseCheckbox) proseCheckbox.checked = state.proseMode;
+  const cleanProseToggle = $('cleanProseToggle');
+  if (cleanProseToggle) cleanProseToggle.checked = state.proseMode;
 
   if (active && !wasActive) {
     setProseText(proseEditor, editor.value);
@@ -353,6 +452,12 @@ function syncEditorViewMode({ preserveHistory = false } = {}) {
       resetHistory(editor.value);
     }
     lastCaretY = null;
+  }
+
+  const paraRow = $('cleanParaRow');
+  if (paraRow) {
+    paraRow.classList.toggle('is-prose-hint', !active);
+    paraRow.title = active ? '' : 'Paragraph spacing applies in Prose Mode';
   }
 }
 
@@ -371,6 +476,8 @@ function applyCenterScroll(enabled) {
   document.body.classList.toggle('center-scroll-on', state.centerScroll);
   const checkbox = $('cfgCenterScroll');
   if (checkbox) checkbox.checked = state.centerScroll;
+  const cleanCenterToggle = $('cleanCenterToggle');
+  if (cleanCenterToggle) cleanCenterToggle.checked = state.centerScroll;
   syncLastCaretY();
 }
 
@@ -1541,18 +1648,81 @@ if (cleanTypoBtn && cleanTypoPopover) {
   });
 
   $('cleanFontDecBtn')?.addEventListener('click', () => {
-    if (state.cleanFontSize > CLEAN_FONT_SIZE_MIN) {
-      state.cleanFontSize -= 1;
-      applyCleanTypography();
-    }
+    state.cleanFontSize = clampTypoValue(
+      state.cleanFontSize - TYPO_LIMITS.fontSize.step,
+      TYPO_LIMITS.fontSize,
+      state.cleanFontSize
+    );
+    applyCleanTypography();
+  });
+  $('cleanFontIncBtn')?.addEventListener('click', () => {
+    state.cleanFontSize = clampTypoValue(
+      state.cleanFontSize + TYPO_LIMITS.fontSize.step,
+      TYPO_LIMITS.fontSize,
+      state.cleanFontSize
+    );
+    applyCleanTypography();
   });
 
-  $('cleanFontIncBtn')?.addEventListener('click', () => {
-    if (state.cleanFontSize < CLEAN_FONT_SIZE_MAX) {
-      state.cleanFontSize += 1;
-      applyCleanTypography();
-    }
+  $('cleanLetterDecBtn')?.addEventListener('click', () => {
+    state.cleanLetterSpacing = clampTypoValue(
+      state.cleanLetterSpacing - TYPO_LIMITS.letterSpacing.step,
+      TYPO_LIMITS.letterSpacing,
+      state.cleanLetterSpacing
+    );
+    applyCleanTypography();
   });
+  $('cleanLetterIncBtn')?.addEventListener('click', () => {
+    state.cleanLetterSpacing = clampTypoValue(
+      state.cleanLetterSpacing + TYPO_LIMITS.letterSpacing.step,
+      TYPO_LIMITS.letterSpacing,
+      state.cleanLetterSpacing
+    );
+    applyCleanTypography();
+  });
+
+  $('cleanLineDecBtn')?.addEventListener('click', () => {
+    state.cleanLineHeight = clampTypoValue(
+      state.cleanLineHeight - TYPO_LIMITS.lineHeight.step,
+      TYPO_LIMITS.lineHeight,
+      state.cleanLineHeight
+    );
+    applyCleanTypography();
+  });
+  $('cleanLineIncBtn')?.addEventListener('click', () => {
+    state.cleanLineHeight = clampTypoValue(
+      state.cleanLineHeight + TYPO_LIMITS.lineHeight.step,
+      TYPO_LIMITS.lineHeight,
+      state.cleanLineHeight
+    );
+    applyCleanTypography();
+  });
+
+  $('cleanParaDecBtn')?.addEventListener('click', () => {
+    state.cleanParaGap = clampTypoValue(
+      state.cleanParaGap - TYPO_LIMITS.paraGap.step,
+      TYPO_LIMITS.paraGap,
+      state.cleanParaGap
+    );
+    applyCleanTypography();
+  });
+  $('cleanParaIncBtn')?.addEventListener('click', () => {
+    state.cleanParaGap = clampTypoValue(
+      state.cleanParaGap + TYPO_LIMITS.paraGap.step,
+      TYPO_LIMITS.paraGap,
+      state.cleanParaGap
+    );
+    applyCleanTypography();
+  });
+
+  $('cleanCenterToggle')?.addEventListener('change', (e) => {
+    applyCenterScroll(e.target.checked);
+  });
+  $('cleanProseToggle')?.addEventListener('change', (e) => {
+    applyProseMode(e.target.checked);
+  });
+
+  $('cleanTypoResetBtn')?.addEventListener('click', resetCleanTypography);
 
   document.addEventListener('click', () => {
     if (typoPopoverOpen) closeTypoPopover();

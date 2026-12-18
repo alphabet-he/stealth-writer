@@ -2,6 +2,8 @@
   --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", Georgia, "Times New Roman", serif;
+  --font-wenkai: "LXGW WenKai Screen", "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  --font-fangsong: "Zhuque Fangsong (technical preview)", "Zhuque Fangsong", "FangSong", "STFangsong", "Songti SC", serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --sb-thumb: rgba(130, 130, 136, 0.32);
   --sb-thumb-hover: rgba(160, 160, 168, 0.55);

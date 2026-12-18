@@ -11,10 +11,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
   <title>workspace — Visual Studio Code</title>
-  <link rel="stylesheet" href="./styles/base.css?v=20261217b" />
+  <link rel="stylesheet" href="./styles/base.css?v=20261218b" />
   <link rel="stylesheet" href="./styles/vscode.css?v=20261216" />
   <link rel="stylesheet" href="./styles/ai.css?v=20261216" />
-  <link rel="stylesheet" href="./styles/clean.css?v=20261217b" />
+  <link rel="stylesheet" href="./styles/clean.css?v=20261218c" />
 </head>
 <body class="theme-vscode">
   <div id="app">
@@ -125,20 +125,64 @@
           </div>
         </header>
         <div class="clean-typo-popover clean-only hidden" id="cleanTypoPopover" role="dialog" aria-label="Typography settings">
-          <div class="typo-row">
+          <div class="typo-section">
             <span class="typo-label">Font</span>
-            <div class="typo-seg" role="group" aria-label="Font family">
+            <div class="typo-font-grid" role="group" aria-label="Font family">
               <button type="button" class="typo-seg-btn" data-clean-font="sans">Sans</button>
               <button type="button" class="typo-seg-btn" data-clean-font="serif">Serif</button>
+              <button type="button" class="typo-seg-btn" data-clean-font="wenkai">WenKai</button>
+              <button type="button" class="typo-seg-btn" data-clean-font="fangsong">Fangsong</button>
             </div>
           </div>
           <div class="typo-row">
             <span class="typo-label">Size</span>
             <div class="typo-stepper">
-              <button type="button" class="typo-step-btn" id="cleanFontDecBtn" aria-label="Decrease font size">A-</button>
-              <span class="typo-size-val" id="cleanFontSizeVal">16px</span>
-              <button type="button" class="typo-step-btn" id="cleanFontIncBtn" aria-label="Increase font size">A+</button>
+              <button type="button" class="typo-step-btn" id="cleanFontDecBtn" aria-label="Decrease font size">−</button>
+              <span class="typo-val" id="cleanFontSizeVal">16px</span>
+              <button type="button" class="typo-step-btn" id="cleanFontIncBtn" aria-label="Increase font size">+</button>
             </div>
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Letter</span>
+            <div class="typo-stepper">
+              <button type="button" class="typo-step-btn" id="cleanLetterDecBtn" aria-label="Decrease letter spacing">−</button>
+              <span class="typo-val" id="cleanLetterVal">0.01em</span>
+              <button type="button" class="typo-step-btn" id="cleanLetterIncBtn" aria-label="Increase letter spacing">+</button>
+            </div>
+          </div>
+          <div class="typo-row">
+            <span class="typo-label">Line</span>
+            <div class="typo-stepper">
+              <button type="button" class="typo-step-btn" id="cleanLineDecBtn" aria-label="Decrease line height">−</button>
+              <span class="typo-val" id="cleanLineVal">1.8</span>
+              <button type="button" class="typo-step-btn" id="cleanLineIncBtn" aria-label="Increase line height">+</button>
+            </div>
+          </div>
+          <div class="typo-row" id="cleanParaRow">
+            <span class="typo-label">Para</span>
+            <div class="typo-stepper">
+              <button type="button" class="typo-step-btn" id="cleanParaDecBtn" aria-label="Decrease paragraph spacing">−</button>
+              <span class="typo-val" id="cleanParaVal">0.7em</span>
+              <button type="button" class="typo-step-btn" id="cleanParaIncBtn" aria-label="Increase paragraph spacing">+</button>
+            </div>
+          </div>
+          <div class="typo-divider"></div>
+          <label class="typo-row typo-toggle-row" for="cleanCenterToggle">
+            <span class="typo-label">Center</span>
+            <span class="typo-switch">
+              <input id="cleanCenterToggle" type="checkbox" checked />
+              <span class="typo-switch-slider"></span>
+            </span>
+          </label>
+          <label class="typo-row typo-toggle-row" for="cleanProseToggle">
+            <span class="typo-label">Prose</span>
+            <span class="typo-switch">
+              <input id="cleanProseToggle" type="checkbox" />
+              <span class="typo-switch-slider"></span>
+            </span>
+          </label>
+          <div class="typo-footer">
+            <button type="button" class="typo-reset-btn" id="cleanTypoResetBtn">Reset</button>
           </div>
         </div>
         <button
@@ -349,6 +393,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script type="module" src="./js/app.js?v=20261217b"></script>
+  <script type="module" src="./js/app.js?v=20261218c"></script>
 </body>
 </html>

@@ -6,6 +6,9 @@ body.theme-clean {
   font-family: var(--font-sans);
   --clean-font: var(--font-sans);
   --clean-font-size: 17px;
+  --clean-letter-spacing: 0.01em;
+  --clean-line-height: 1.9;
+  --clean-para-gap: 0.7em;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
@@ -170,13 +173,13 @@ body.theme-clean .sidebar-overlay.open {
   white-space: nowrap;
 }
 
-/* Typography Popover (Clean theme only: Font & Size) */
+/* Typography Popover (Clean theme only) */
 .clean-typo-popover {
   position: fixed;
   top: calc(var(--safe-top) + 44px);
   right: max(16px, calc((100vw - 720px) / 2 + 20px));
-  width: 248px;
-  padding: 12px 14px;
+  width: 244px;
+  padding: 12px 14px 10px;
   border-radius: 12px;
   background: var(--clean-surface);
   border: 1px solid var(--clean-border);
@@ -184,11 +187,16 @@ body.theme-clean .sidebar-overlay.open {
   z-index: 450;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 9px;
   user-select: none;
 }
 body.theme-light .clean-typo-popover {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+.typo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .typo-row {
   display: flex;
@@ -196,14 +204,17 @@ body.theme-light .clean-typo-popover {
   justify-content: space-between;
   gap: 10px;
 }
+.typo-row.is-prose-hint {
+  opacity: 0.55;
+}
 .typo-label {
   font-size: 12px;
   color: var(--clean-muted);
   flex-shrink: 0;
 }
-.typo-seg {
-  display: flex;
-  align-items: center;
+.typo-font-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 3px;
   padding: 2px;
   border-radius: 8px;
@@ -211,15 +222,18 @@ body.theme-light .clean-typo-popover {
   border: 1px solid var(--clean-border);
 }
 .typo-seg-btn {
-  padding: 4px 14px;
+  padding: 5px 8px;
   border-radius: 6px;
   font-size: 12.5px;
-  line-height: 1.2;
+  line-height: 1.25;
+  text-align: center;
   color: var(--clean-muted);
   transition: background 0.15s, color 0.15s;
 }
 .typo-seg-btn[data-clean-font="sans"] { font-family: var(--font-sans); }
 .typo-seg-btn[data-clean-font="serif"] { font-family: var(--font-serif); }
+.typo-seg-btn[data-clean-font="wenkai"] { font-family: var(--font-wenkai); }
+.typo-seg-btn[data-clean-font="fangsong"] { font-family: var(--font-fangsong); }
 .typo-seg-btn:hover {
   color: var(--clean-text);
 }
@@ -231,18 +245,18 @@ body.theme-light .clean-typo-popover {
 .typo-stepper {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 2px;
   border-radius: 8px;
   background: var(--clean-bg);
   border: 1px solid var(--clean-border);
 }
 .typo-step-btn {
-  width: 34px;
-  height: 26px;
+  width: 30px;
+  height: 24px;
   border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
   color: var(--clean-text);
   display: inline-flex;
   align-items: center;
@@ -253,14 +267,79 @@ body.theme-light .clean-typo-popover {
   background: var(--clean-hover);
 }
 .typo-step-btn:disabled {
-  opacity: 0.32;
+  opacity: 0.3;
   cursor: default;
 }
-.typo-size-val {
-  min-width: 42px;
+.typo-val {
+  min-width: 54px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
+  color: var(--clean-text);
+}
+.typo-divider {
+  height: 1px;
+  background: var(--clean-border);
+  margin: 1px 0;
+}
+.typo-toggle-row {
+  cursor: pointer;
+  padding: 1px 0;
+}
+.typo-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.typo-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.typo-switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--clean-border);
+  transition: background 0.16s ease;
+}
+.typo-switch-slider::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: var(--clean-bg);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.typo-switch input:checked + .typo-switch-slider {
+  background: var(--clean-accent);
+}
+.typo-switch input:checked + .typo-switch-slider::before {
+  transform: translateX(14px);
+  background: #ffffff;
+}
+.typo-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+  border-top: 1px solid var(--clean-border);
+}
+.typo-reset-btn {
+  font-size: 11.5px;
+  color: var(--clean-muted);
+  padding: 3px 6px;
+  border-radius: 5px;
+  transition: background 0.15s, color 0.15s;
+}
+.typo-reset-btn:hover {
+  background: var(--clean-hover);
   color: var(--clean-text);
 }
 
@@ -290,8 +369,8 @@ body.theme-clean #editorRow {
 body.theme-clean #editor {
   font-family: var(--clean-font);
   font-size: var(--clean-font-size);
-  line-height: 1.9;
-  letter-spacing: 0.03em;
+  line-height: var(--clean-line-height);
+  letter-spacing: var(--clean-letter-spacing);
   line-break: strict;
   color: var(--clean-text);
   caret-color: var(--clean-accent);
@@ -308,11 +387,11 @@ body.theme-clean.prose-mode-active #editor {
 }
 body.theme-clean.prose-mode-active #proseEditor {
   display: block;
-  --prose-lh: 1.9;
+  --prose-lh: var(--clean-line-height);
   font-family: var(--clean-font);
   font-size: var(--clean-font-size);
   line-height: var(--prose-lh);
-  letter-spacing: 0.03em;
+  letter-spacing: var(--clean-letter-spacing);
   line-break: strict;
   text-align: justify;
   text-justify: inter-ideograph;
@@ -325,7 +404,7 @@ body.theme-clean.prose-mode-active #proseEditor p {
   margin: 0;
   text-indent: 2em;
   line-height: var(--prose-lh);
-  margin-bottom: 0.75em;
+  margin-bottom: var(--clean-para-gap);
   min-height: calc(var(--prose-lh) * 1em);
 }
 body.theme-clean.prose-mode-active #proseEditor p:last-child {
@@ -428,11 +507,13 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
   .clean-header-right { gap: 2px; }
   .clean-btn { padding: 5px 6px; font-size: 13px; }
   .clean-filename { max-width: none; }
-  body.theme-clean { --clean-font-size: 16px; }
+  body.theme-clean {
+    --clean-font-size: 16px;
+    --clean-line-height: 1.8;
+  }
   body.theme-clean #editorShell { padding: 2px 22px 0; }
-  body.theme-clean #editor { line-height: 1.85; padding: 10px 0 80px; }
+  body.theme-clean #editor { padding: 10px 0 80px; }
   body.theme-clean.prose-mode-active #proseEditor {
-    --prose-lh: 1.85;
     padding-top: 10px;
   }
   body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
