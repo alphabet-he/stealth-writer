@@ -878,6 +878,7 @@ const MIRROR_PROPS = [
   'letterSpacing',
   'wordSpacing',
   'lineHeight',
+  'lineBreak',
   'textTransform',
   'textIndent',
   'paddingTop',

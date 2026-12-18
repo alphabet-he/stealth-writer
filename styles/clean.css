@@ -23,11 +23,11 @@ body.theme-light {
 
 body.theme-dark {
   background: #161618;
-  color: #e4e4e7;
+  color: #dcdce0;
   --clean-bg: #161618;
   --clean-surface: #1f1f23;
   --clean-border: #2a2a30;
-  --clean-text: #e4e4e7;
+  --clean-text: #dcdce0;
   --clean-muted: #8b8b96;
   --clean-accent: #60a5fa;
   --clean-hover: rgba(255, 255, 255, 0.08);
@@ -102,7 +102,7 @@ body.theme-clean .sidebar-overlay.open {
 .clean-header {
   height: auto;
   width: 100%;
-  max-width: 780px;
+  max-width: 720px;
   margin: 0 auto;
   padding: calc(var(--safe-top) + 6px) 20px 6px;
   display: flex;
@@ -175,7 +175,7 @@ body.theme-clean .editor-wrap {
 }
 body.theme-clean #editorShell {
   width: 100%;
-  max-width: 740px;
+  max-width: 680px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -190,9 +190,11 @@ body.theme-clean #editor {
   font-family: var(--font-sans);
   font-size: 16.5px;
   line-height: 1.9;
+  letter-spacing: 0.03em;
+  line-break: strict;
   color: var(--clean-text);
   caret-color: var(--clean-accent);
-  padding: 16px 12px 80px 0;
+  padding: 16px 8px 80px 0;
 }
 body.theme-clean #editor::placeholder {
   color: var(--clean-muted);
@@ -209,6 +211,10 @@ body.theme-clean.prose-mode-active #proseEditor {
   font-family: var(--font-sans);
   font-size: 16.5px;
   line-height: var(--prose-lh);
+  letter-spacing: 0.03em;
+  line-break: strict;
+  text-align: justify;
+  text-justify: inter-ideograph;
   color: var(--clean-text);
   caret-color: var(--clean-accent);
   padding: 16px 0 80px;
@@ -218,7 +224,7 @@ body.theme-clean.prose-mode-active #proseEditor p {
   margin: 0;
   text-indent: 2em;
   line-height: var(--prose-lh);
-  margin-bottom: calc(var(--prose-lh) * 0.2em);
+  margin-bottom: 0.75em;
   min-height: calc(var(--prose-lh) * 1em);
 }
 body.theme-clean.prose-mode-active #proseEditor p:last-child {
@@ -239,7 +245,7 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
 .clean-footer {
   height: 34px;
   width: 100%;
-  max-width: 740px;
+  max-width: 680px;
   margin: 0 auto;
   padding: 0 24px env(safe-area-inset-bottom, 0px);
   display: flex;
@@ -316,8 +322,8 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
   .clean-header-right { gap: 2px; }
   .clean-btn { padding: 5px 6px; font-size: 13px; }
   .clean-filename { max-width: none; }
-  body.theme-clean #editorShell { padding: 2px 18px 0; }
-  body.theme-clean #editor { font-size: 16px; line-height: 1.85; padding-top: 10px; }
+  body.theme-clean #editorShell { padding: 2px 22px 0; }
+  body.theme-clean #editor { font-size: 16px; line-height: 1.85; padding: 10px 0 80px; }
   body.theme-clean.prose-mode-active #proseEditor {
     --prose-lh: 1.85;
     font-size: 16px;
@@ -326,7 +332,7 @@ body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
   body.theme-clean.prose-mode-active #proseEditor.is-empty::before {
     top: 10px;
   }
-  .clean-footer { padding: 0 18px env(safe-area-inset-bottom, 0px); }
+  .clean-footer { padding: 0 22px env(safe-area-inset-bottom, 0px); }
 }
 
 body.theme-clean.center-scroll-on #editor,
